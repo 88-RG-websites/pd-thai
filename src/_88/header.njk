@@ -9,7 +9,8 @@ solidHeader: true
     animations, on*= attributes and javascript: URLs, drops the whole fragment if what is left does
     not parse back to itself (a <form> inside a <form>, say), and renders the rest inside a shadow
     root. The one <link rel="icon"> below is read first and becomes the menu pages' tab icon.
-    So: absolute URLs, CSS through a style tag (an @import survives, a link tag does not), and no
+    So: absolute URLs (every srcset candidate too: a browser that supports srcset never fetches
+    src, and a root-relative candidate 404s on menu.<domain>), CSS through a style tag (an @import survives, a link tag does not), and no
     script at all. The site's own hamburger needs header.js, so here the mobile panel is a popover
     instead: the browser opens and closes it from the same two buttons (popovertarget), puts it in
     the top layer above everything on the menu page, and gives Escape and click-outside for free. The site's styles.css draws the panel.
@@ -20,13 +21,27 @@ solidHeader: true
     becomes an @import, theme-vars.njk's colour and font variables move from :root (the menu
     page's, which the shadow root does not see) to :host, and styles.scss's body font moves to
     :host too. A shadow root has no <body>, and Tailwind's preflight gives :host its sans stack, so
-    the desktop nav (no font class of its own) would draw in the system sans. -#}
+    the desktop nav (no font class of its own) would draw in the system sans.
+
+    A same-look port (theme.components.header 'header_legacy') takes the other branch below:
+    lib/legacy-header-fragment.js builds its fragment from its own legacy header. -#}
 {%- set origin = siteHeaderOrigin or client.domain -%}
+{#- 88 strips every script, so the nav dropdowns could never open: the header and the mobile menu
+    draw each `children` item as a plain link (navFlat, read by components/header.njk and
+    components/mobile-menu.njk) and keep the children as an open list in the phone panel. -#}
+{%- set navFlat = true -%}
 {%- set headerHtml -%}{% include "components/" + theme.components.header + ".njk" %}{%- endset -%}
 {%- set themeVars -%}{% include "components/theme-vars.njk" %}{%- endset -%}
 {#- 88 reads this one <link> (before stripping the rest) as the menu pages' tab icon: a square PNG,
     192px (a multiple of 48 for Google), absolute and on this site. -#}
 <link rel="icon" type="image/png" sizes="192x192" href="{{ origin }}/assets/favicons/android-chrome-192x192.png">
+{% if theme.components.header == 'header_legacy' -%}
+{#- A same-look port's header (layouts/legacy.njk's own, through components/header_legacy.njk)
+    carries its legacy stylesheets and script, none of which 88 keeps, and none of what follows
+    here matches it. lib/legacy-header-fragment.js inlines the CSS it needs and swaps the script
+    for popovers; menus.md, "The header", has the contract. -#}
+{{ legacyHeaderFragment(headerHtml, origin, { fontsUrl: theme.fonts.googleFontsUrl, vars: themeVars | replace(':root', ':host') }) | safe }}
+{% else -%}
 <style>
   {#- dump, not autoescape: <style> is raw text, so an escaped &amp; reaches Google Fonts as a
       literal and every family after the first is dropped. Chrome and Safari ignore @font-face in a
@@ -80,9 +95,13 @@ solidHeader: true
 {{ headerHtml
    | replace('href="/', 'href="' + origin + '/')
    | replace('src="/', 'src="' + origin + '/')
+   | replace('srcset="/', 'srcset="' + origin + '/')
+   | replace('w, /', 'w, ' + origin + '/')
+   | replace('x, /', 'x, ' + origin + '/')
    | replace('<dialog id="mobile-menu"', '<dialog id="mobile-menu" popover')
    | replace(' aria-expanded="false"', '')
    | replace('data-mobile-open', 'data-mobile-open popovertarget="mobile-menu"')
    | replace('data-mobile-close', 'data-mobile-close popovertarget="mobile-menu" popovertargetaction="hide"')
    | replace('<el-dialog-panel', '<button type="button" class="frag-scrim" popovertarget="mobile-menu" popovertargetaction="hide" aria-label="Close menu"></button><el-dialog-panel')
    | safe }}
+{%- endif %}

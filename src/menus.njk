@@ -6,16 +6,19 @@ solidHeader: true
 {# The iframe branch is one viewport-tall embed, so the page itself must not
    scroll — otherwise the browser shows an outer scrollbar next to the embed's
    own. `viewportPage` locks the page and drops the footer (layouts/base.njk).
-   The card fallback is an ordinary scrolling page and keeps both. #}
-{% set viewportPage = client.id %}
+   The card fallback is an ordinary scrolling page and keeps both.
+
+   The frame takes all of <main>, which the viewport-page block in styles.scss
+   sizes to the space under the header's paint. No header height is written
+   here, so any header gets the same frame: one in the flow or not, one that
+   wraps or carries a border, one with a logo hanging below the bar. Whatever
+   shows around the frame before 88 paints is the body's chrome ground. #}
+{% set viewportPage = client.id and not menu %}
 
 {% block content %}
-{# The scrolled header is secondary-700 at 82% with a backdrop blur, so
-   whatever sits behind this padding shows through it. On the near-white
-   secondary-50 the bar renders as a washed-out grey while the identical
-   footer stays solid — so the band carries the chrome colour explicitly. #}
-<div class="bg-secondary-700 pt-[var(--header-height)]">
-  {% if client.id %}
+{% if menu %}
+{% include "site/menu-board.njk" %}
+{% elif client.id %}
   {# The embed fills the page, so the page's own heading is screen-reader
      only — every page still needs exactly one h1.
 
@@ -29,7 +32,7 @@ solidHeader: true
   <iframe
     id="menus-frame"
     src="{{ client.urls.menusFrame }}"
-    class="block w-full border-0 h-[calc(100svh-var(--header-height))]"
+    class="block min-h-0 w-full flex-1 border-0"
     title="{{ client.name }} Online Menu{% if client.onlineOrdering %} and Ordering{% endif %}"
     loading="lazy"
     allow="payment"
@@ -100,10 +103,16 @@ solidHeader: true
       window.addEventListener('hashchange', sync);
     })();
   </script>
-  {% else %}
-  {# No ordering ID yet (or non-restaurant client): show the menu cards from
-     the homepage section instead of a broken iframe. #}
+{% else %}
+{# No ordering ID yet (or non-restaurant client): show the menu cards from
+   the homepage section instead of a broken iframe. An ordinary scrolling page
+   under the header, so it pads by --header-height like the others. The
+   scrolled header is secondary-700 at 82% with a backdrop blur, so whatever
+   sits behind this padding shows through it; on the near-white secondary-50
+   the bar renders as a washed-out grey while the identical footer stays
+   solid, so the band carries the chrome colour explicitly. #}
+<div class="bg-secondary-700 pt-[var(--header-height)]">
   {% include "components/menus.njk" %}
-  {% endif %}
 </div>
+{% endif %}
 {% endblock %}

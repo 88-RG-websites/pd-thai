@@ -44,6 +44,57 @@ body {
 html.viewport-page {
   scrollbar-gutter: auto;
 }
+
+/* A viewport page (`viewportPage`, layouts/base.njk) is one embed filling the
+   space under the header: the menu frame. 88's Premium menu pins its category
+   bar to the frame's top edge, so the frame has to start exactly where the
+   header's paint ends and end at the bottom of the viewport, and the page
+   itself must not scroll.
+
+   No number can stand in for the header: a bar wraps at some widths, carries
+   a border, or is a client's own. So the page is a column (the body is
+   already one viewport tall, base.njk): the header takes the height it
+   actually has and <main> takes exactly the rest. */
+html.viewport-page body {
+  display: flex;
+  flex-direction: column;
+}
+
+/* The header joins the flow on this page only. A header that floats below
+   the top edge (header_center's lg:top-16) declares that gap as --header-top,
+   and it is reserved here as the header's margin, so the flow holds it too.
+   Sticky, not relative: a relative box would also be shifted by its `top`,
+   moving such a header a second time; a sticky box only keeps that far from
+   the top edge, which the margin already does. This out-specifies the
+   `fixed` utility and a one-class rule without !important; every other page
+   keeps the header exactly as it was. A nav wider than the viewport was
+   simply off-screen while the header was fixed; in the flow it would widen
+   the page and a focused link could slide it sideways, so the header clips
+   on that axis only (clip, unlike hidden, keeps a hanging logo visible). */
+html.viewport-page body > header {
+  position: sticky;
+  flex-shrink: 0;
+  margin-top: var(--header-top, 0px);
+  overflow-x: clip;
+}
+
+/* The embed inside fills <main> with `flex-1 min-h-0` (menus.njk). <main>
+   starts where the header's box ends; a header that paints past its own
+   bottom (a logo plaque hanging below the bar) declares how far as
+   --header-overhang, and the frame starts below that. A site header that is
+   not a direct child of <body> (a legacy port's fixed wrapper) stays out of
+   flow, so <main> pads by --header-height for it, as before. */
+html.viewport-page main {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0%;
+  min-height: 0;
+  padding-top: var(--header-height);
+}
+
+html.viewport-page body > header ~ main {
+  padding-top: var(--header-overhang, 0px);
+}
 /* <<< template:core viewport-page */
 
 /* The template's pages offset themselves by --header-height because its bar is

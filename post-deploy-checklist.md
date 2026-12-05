@@ -223,7 +223,7 @@ for i, b in enumerate(blocks):
 
 - [ ] **Reviews** (only with `client.reviews` set): the live homepage carries
       `id="reviews"`, and the site is on the monthly cron:
-      `ssh rg@104.237.128.61 cat ~/sites/reviews-sites.txt` lists
+      `ssh rg@104.237.128.61 'cat ~/sites/reviews-sites.txt'` lists
       `/home/rg/sites/<repo>`. Unlisted = ⚠️ Needs review, fixed by
       `/google-reviews` Part B (it asks before registering).
 - [ ] The site is served over **HTTPS**.
@@ -246,6 +246,50 @@ site that no page of the *new* build references but something outside it might.
       (loose `.jpg`s the old site served) is now a 404. If Google Business
       posts, an email blast or a social post hot-linked one, it is broken now —
       restore that single file from the backup rather than reverting.
+
+## 9. Google Search Console
+
+Search Console is the owner's login (`matt@88restaurants.com`), so this section
+reads state and reports; it changes nothing. Each ✅ needs the evidence named.
+
+- [ ] **Property exists and is verified.** A **Domain** property
+      `sc-domain:{domain}` is in the owner's Search Console list, with the
+      sitemaps page opening (an unverified property shows "Oops, you don't
+      have access"). Evidence: the property name and the sitemaps page loading.
+      Use Claude in Chrome (the owner's logged-in Google session), never the
+      built-in browser.
+- [ ] **Sitemap submitted and read.** `https://{domain}/sitemap.xml` is listed
+      with status **Success**, and its discovered-pages count equals the number
+      of `<loc>` entries counted in §5. Submit the **full URL**, on the host
+      the sitemap's own `<loc>` entries and `robots.txt` use (the `www` host on
+      a site that canonicalises to `www`). Evidence: the row's status and count.
+- [ ] **No duplicate or dead sitemap rows.** One row per site: no `http://`
+      row, no second host, no old `.xml` from the previous site. A stale row is
+      harmless to crawling; remove it so a later "Couldn't fetch" is not
+      mistaken for a regression.
+- [ ] **Manual (note in report), about a week after go-live:** open Pages
+      (Page indexing). A page in "Discovered – not indexed" or "Crawled –
+      currently not indexed" after two weeks is a finding; request indexing for
+      the homepage only (Google caps requests per day; a handful of sites at a
+      time).
+
+**If the property is missing**, report ⚠️ Needs review with these steps for the
+owner (the checklist itself never runs them):
+
+1. Search Console → Add property → **Domain** → `{domain}` → Continue → copy
+   the `google-site-verification=…` value → choose **Verify later**.
+2. DNS on **Linode** (the zone for `{domain}` is in the Linode account the
+   golive tool uses): add an apex TXT record with that value, TTL 300, through
+   `scripts/golive/lib/linode.mjs` (`linodeToken`, `linodeClient`,
+   `createRecord`; list the apex TXT records first and skip a value already
+   there). The `dns` step of `golive.mjs` does not create TXT records. Linode
+   publishes to its nameservers in about five minutes.
+3. Search Console → Add property → **Already started? Finish verification** →
+   the property → it reports "Ownership auto verified". Then submit the
+   sitemap as above.
+4. DNS **not on Linode** (Wix, OVH, GoDaddy): do not add it. Owner decision
+   2026-11-11: sites whose DNS we cannot edit are left out of Search Console;
+   report "not added: DNS at {provider}" as ⚠️ and move on.
 
 ---
 

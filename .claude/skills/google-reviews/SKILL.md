@@ -64,10 +64,12 @@ unattended monthly rebuild, so it waits until the site is finished and live.
    With no file, skip this step. The first build backfills the whole history.
 
 3. **`client.js`**: uncomment the `reviews` block and fill in
-   `google_maps_url`. Keep the block's `display` defaults unless the user or
-   the design says otherwise (keep `max_reviews` above 9, as the comment
-   explains). A quote-slider design wants `min_text_length: 60` or so. Write
-   the `eyebrow` and `title` per `content.md`.
+   `google_maps_url`. **`display.min_rating` is 5, always**: the site shows
+   5-star reviews only (the block's commented example said 4; that is stale).
+   Keep the other `display` defaults unless the user or the design says
+   otherwise (keep `max_reviews` above 9, as the comment explains). A
+   quote-slider design wants `min_text_length: 60` or so. Write the `eyebrow`
+   and `title` per `content.md`.
 
 4. **Build online** (not `serve`, which never scrapes) and read the sentinel:
 
@@ -77,6 +79,12 @@ unattended monthly rebuild, so it waits until the site is finished and live.
 
    - `[reviews] OK: <name> — N new (T total)` is the result you want. A
      first backfill of a well-reviewed place takes minutes.
+   - **Fewer than three 5-star reviews with text** in `reviews-cache.json`
+     (`jq '[.reviews[]? | select(.rating == 5 and (.text // "") != "")] | length'`,
+     or count "Rated 5 out of 5" in `dist/index.html`) means leave reviews
+     off: comment the block back out, note it in BUILD.md, and put the
+     listing on the Follow-ups to revisit. Never lower `min_rating` to fill
+     the section.
    - `[reviews] FAILED:` means stop. The build succeeds anyway and renders
      from the cache (or nothing), which is exactly how a stale section ships
      unnoticed. A listing with **zero reviews** also reports FAILED. Wire it
@@ -85,17 +93,19 @@ unattended monthly rebuild, so it waits until the site is finished and live.
    - `[reviews] WARN: … duplicate review(s)` means running
      `npx google-reviews-dedupe reviews-cache.json --fix` and building again.
 
-5. **Check the output**: grep `dist/index.html` for one reviewer's name, and
+5. **Check the output**: grep `dist/index.html` for one reviewer's name, count
+   `Rated N out of 5` with N below 5 (it must be 0: `site-check --strict`
+   fails on it), and
    make sure no `Review`/`AggregateRating` JSON-LD went in (Google's policy,
    `reviews.md`). The section adds a ground to the page. Check the sequence
    in `template-map.md`, and if phase 4 has already run, screenshot the
-   section at 375 and 1440.
+   section at 375, 768, 1024, 1280 and 1440.
 
 6. **Commit** `client.js` and `reviews-cache.json` together, then push. The
    cache is the review history and must always be committed. It never goes
    in `src/_data/` or `.gitignore`.
 
-7. **BUILD.md**: a Decisions line (the Maps URL, the display settings) and
+7. **BUILD.md**: a Decisions line (the Maps URL, `min_rating: 5`, the other display settings) and
    this Follow-up, which phase 5's report carries forward:
    `After the production deploy: /google-reviews Part B (monthly cron).`
 

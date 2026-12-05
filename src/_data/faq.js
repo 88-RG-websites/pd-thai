@@ -73,7 +73,7 @@ const items = [];
 // string. `id` is the real signal the 88restaurants reservation widget
 // (and the /#reserve anchor it renders at) exists at all.
 if (client.acceptsReservations && client.id) {
-  const phoneLink = client.phone ? `<a href="tel:${client.phone}">${client.phone}</a>` : '';
+  const phoneLink = client.phone ? `<a href="${client.phoneHref}">${client.phone}</a>` : '';
   const note = client.reserve && client.reserve.note ? client.reserve.note.replace('{phone}', phoneLink) : '';
   items.push({
     key: 'reservations',

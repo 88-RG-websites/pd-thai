@@ -1,0 +1,97 @@
+{#- The configurable board: drawn when client.js sets a `menuBoard` block (lib/menu-board.js
+    resolves it into menu.board; settings and axes in site-menu.md, "Designing the board").
+    Masthead, sticky bar of groups, a band per group (header, optional photo strip), sections
+    set as printed-menu rows, the closing band. Every data-88 mark and section id of the stock
+    board is kept: sections stay direct children of their [data-88-schedule] (88.js re-sorts
+    them), so a group's header and strip sit between sections and never wrap them; each section
+    carries its own group's ground. The two <template>s match the look so a dish or section
+    added in 88 since the build renders in it. -#}
+{%- from "site/menu-board/parts.njk" import pic, dish %}
+{%- set b = menu.board %}
+{#- Headings: with groups, h2 is the group, h3 the section, h4 the dish; without, h2 / h3 as in the stock board. -#}
+{%- set secTag = "h3" if b.grouped else "h2" %}
+{%- set dishTag = "h4" if b.grouped else "h3" %}
+<div class="mnb mnb--{{ b.ground }}">
+
+  {% include "site/menu-board/masthead.njk" %}
+
+  {#- The groups (or, with none, the sections), sticky under the header. -#}
+  <nav class="menu-jump mnb-jump sticky top-[var(--header-height)] z-20 flex gap-2 overflow-x-auto whitespace-nowrap border-y border-black/30 bg-secondary-900 px-4 py-3 sm:justify-center" aria-label="Menu {{ 'groups' if b.grouped else 'sections' }}">
+    {%- for j in b.jump %}
+    <a href="#{{ j.id }}" class="menu-jump__link rounded-btn border border-secondary-600 px-4 py-2.5 text-sm font-semibold uppercase tracking-[0.06em] text-secondary-100 transition-colors hover:border-primary-400 aria-[current=true]:border-primary-500 aria-[current=true]:bg-primary-500 aria-[current=true]:text-white">{% if j.kicker %}<span class="text-primary-300 [[aria-current=true]_&]:text-white">{{ j.kicker }}</span> {% endif %}{{ j.title }}</a>
+    {%- endfor %}
+  </nav>
+
+  <div data-88-menu data-88-menu-domain="{{ menu.domain }}">
+  {%- for schedule in menu.schedules %}
+  <div id="{{ schedule.slug }}" data-88-schedule="{{ schedule.id }}">
+  {%- for s in schedule.sections %}
+  {%- set at = b.place[s.id] %}
+  {%- set group = b.groupById[at.group] if at.group else null %}
+  {%- set dark = group.dark if group else (b.ground == "dark") %}
+
+  {%- if at.first %}
+  {%- if b.photoStyle == "strips" and group.photos.length %}
+  <div class="mnb-strip">
+    {%- for p in group.photos %}
+    <figure>
+      {{ pic(p, "", "(min-width: 1024px) 33vw, 100vw") }}
+      {%- if p.cap %}<figcaption>{{ p.cap }}</figcaption>{% endif %}
+    </figure>
+    {%- endfor %}
+  </div>
+  {%- endif %}
+  {%- set banner = group.photos[0] if (b.photoStyle == "header" and group.photos.length) else null %}
+  <div id="{{ group.id }}" class="mnb-head {{ 'mnb-head--banner mnb-dark' if banner else ('mnb-dark' if dark else 'mnb-light') }}">
+    {%- if banner %}{{ pic(banner, "mnb-head__photo", "100vw") }}{% endif %}
+    <div class="container-site pb-6 pt-16 sm:pt-20 lg:pt-24">
+      <header class="flex items-center gap-5 sm:gap-7">
+        {%- if group.label %}<span class="mnb-label" aria-hidden="true">{{ group.label }}</span>{% endif %}
+        <div>
+          <h2 class="font-display text-4xl font-bold uppercase leading-none sm:text-5xl lg:text-6xl">{% if group.kicker %}<span class="block text-lg font-semibold tracking-[0.06em] sm:text-xl" style="color: var(--mnb-accent)">{{ group.kicker }}</span>{% endif %}{{ group.title }}</h2>
+          {%- if group.note %}<p class="mt-3 max-w-xl text-pretty text-lg/7" style="color: var(--mnb-muted)">{{ group.note }}</p>{% endif %}
+        </div>
+      </header>
+    </div>
+  </div>
+  {%- endif %}
+
+  <section id="{{ s.id }}" data-88-section="{{ s.feedId }}" data-88-item-style="grid" class="menu-section mnb-band{{ ' mnb-band--ledger' if b.columns == 1 }} {{ 'mnb-dark' if dark else 'mnb-light' }}" aria-labelledby="menu-{{ s.id }}-title">
+    <div class="container-site pb-10 pt-8 sm:pb-12">
+      <{{ secTag }} id="menu-{{ s.id }}-title" class="mnb-sec text-balance font-display text-2xl font-bold uppercase tracking-[0.03em] sm:text-3xl" data-88-field="name">{{ s.title }}</{{ secTag }}>
+      <p class="mnb-note mt-2 max-w-3xl text-pretty text-base/7" data-88-field="description"{% if not s.note %} hidden{% endif %}>{{ s.note }}</p>
+      <ul class="mnb-items mnb-items--{{ b.columns }} mnb-rows--{{ b.rowStyle }}" role="list" data-88-items>
+        {%- for item in s.items %}
+        {{ dish(item, menu.showPrices, dishTag) }}
+        {%- endfor %}
+      </ul>
+    </div>
+  </section>
+  {%- endfor %}
+  </div>
+  {%- endfor %}
+
+  <template data-88-item-template="grid">
+    <li class="menu-item">
+      <div class="mb-3 overflow-hidden rounded-card" data-88-photo><img data-88-field="image" alt="" width="800" height="600" class="h-auto w-full" loading="lazy" decoding="async"></div>
+      <div class="mnb-row">
+        <{{ dishTag }} class="mnb-row__name text-lg font-semibold" data-88-field="name"></{{ dishTag }}>
+        <span class="mnb-row__leader" aria-hidden="true"></span>
+        {%- if menu.showPrices %}<p class="mnb-row__price font-display text-lg" data-88-field="price"></p>{% endif %}
+      </div>
+      <p class="mnb-desc text-[0.95rem]/6" data-88-field="description"></p>
+    </li>
+  </template>
+  <template data-88-section-template>
+    <section class="menu-section mnb-band{{ ' mnb-band--ledger' if b.columns == 1 }} mnb-light" data-88-item-style="grid">
+      <div class="container-site pb-10 pt-8 sm:pb-12">
+        <{{ secTag }} class="mnb-sec text-balance font-display text-2xl font-bold uppercase tracking-[0.03em] sm:text-3xl" data-88-field="name"></{{ secTag }}>
+        <p class="mnb-note mt-2 max-w-3xl text-base/7" data-88-field="description"></p>
+        <ul class="mnb-items mnb-items--{{ b.columns }} mnb-rows--{{ b.rowStyle }}" role="list" data-88-items></ul>
+      </div>
+    </section>
+  </template>
+  </div>
+
+  {% include "site/menu-board/end-band.njk" %}
+</div>

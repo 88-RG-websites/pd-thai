@@ -9,7 +9,7 @@ site that still carries the older iframes and body-injection scripts.
 `base.njk` ships one tag, last in `<body>`, whenever `client.id` is set:
 
 ```html
-<script src="https://88restaurants.com/embed/88.js" data-restaurant="<id>" async></script>
+<script src="https://88restaurants.com/embed/88.js" data-restaurant="<id>" defer></script>
 ```
 
 `88.js` reads the restaurant id off its own tag and then:
@@ -49,18 +49,50 @@ Every tag can also open its content in a dialog instead of drawing it inline:
 `data-88-layout="button"` (a themed button in the tag's place),
 `"tab"` (a tab pinned to the screen edge) or `"floating"` (a floating button),
 with `data-88-position` for the two fixed ones and `data-88-label` to override
-the button text. `client.questionsTab` is the template's one built-in use: a
-contact tab on every page, off unless set.
+the button text. `client.questionsTab` is a built-in use: a contact tab on every
+page, off unless set. The other is the catering band's button, which opens its
+form in a site dialog instead (below).
+
+### A form in a site dialog (`client.forms.catering`)
+
+`forms.catering` is the catering request form's slug (rg_new's default is
+`catering-request`; default `''`). Set, and with `client.id`, the catering
+band's button (`components/catering.njk`) opens that form in a native
+`<dialog>` (`components/form-dialog.njk`, opened by `assets/js/form-dialog.js`
+through `showModal()`): top layer above the order footer, Escape, the backdrop
+and a close button close it, focus returns to the button. The button stays a
+real link to `catering.ctaHref`, so without script it does what it always did;
+with `forms.catering` empty nothing changes. The dialog holds a plain
+`<div data-88-form>`. **88.js mounts it while the dialog is still closed**
+(proved on the staging demo: the tag gets `data-88-mounted` and its shadow root
+with the dialog closed, and once `showModal()` runs the host is as wide as the
+dialog's slot, 638px in a 44rem panel), and because the form pairs its fields
+from a container query on its own width, the layout follows the dialog's size
+with no re-mount. The staging demo has no forms, so the two-per-row layout
+itself was not seen live: check it once on a site whose catering form exists.
+No `data-88-layout="button"` is needed (that is 88's own dialog, used for the
+questions tab).
 
 ### What the form draws, and what the site frames
 
-The form paints its own card: background, border, corners, padding, field and
-button colours, font (the admin's "Match my site" inherits the page font). So a
-form tag needs **no wrapper**, and the wrappers the old iframes needed — the
-white card that hid the embed's square corners, the fixed `height`,
-`scrolling="no"`, the `min-h-[…]` that matched the admin's number — all go. The
-only wrapper the template keeps is `contact.njk`'s card, which is the site's
-own frame around the form, not a fix for it.
+The form paints its own card: background, corners, padding, field and button
+colours, font (the admin's "Match my site" inherits the page font); its own
+border is off unless the admin sets one (`--ef-frame-border: none`). So a form
+tag needs **no padding, background or card**, and the wrappers the old iframes
+needed — the white card that hid the embed's square corners, the fixed `height`,
+`scrolling="no"`, the `min-h-[…]` that matched the admin's number — all go.
+
+What the site adds is a **frame**: `.embed-frame` (`styles.scss`), a 1px border
+in `secondary-200` and the theme's card radius (`rounded-card`, so a square
+theme is square), on a wrapper `<div>` around the tag. `.embed-frame-dark` swaps
+the border for a faint white on a dark ground (the reserve panel, the newsletter
+and events bands). Border and radius only: never padding or a background, or the
+form becomes a card in a card. Forms also take `overflow-clip`, so the form's own
+corners follow the frame's radius. **The reserve widget's frame does not clip**:
+the booking widget opens its pickers (`.rw-pop`, absolutely positioned) past its
+own box, and a clipping ancestor would cut them. `contact.njk`'s white card
+remains the site's own frame around the heading and the form; the frame sits
+inside it, around the slot.
 
 While the form loads the tag holds a skeleton at the form's height, so nothing
 below it jumps; the host is `display: grid` for the same reason. Colours and
@@ -72,16 +104,19 @@ palette, that is an admin change, flagged in the report.
 The form lays its fields **two per row above 575px of its own width** and one
 per row below (a container query on the form, not a viewport breakpoint). A
 slot that lands under 576px at desktop gives a phone layout on a laptop, and
-nothing looks broken — it just stacks. The template's slots at 1440:
+nothing looks broken — it just stacks. The template's slots inside their frame
+(1px border each side). Widths without a `~` were measured in the browser;
+a `~` is computed from the grid.
 
-| Slot | Width at lg | Why |
-| --- | --- | --- |
-| `contact.njk` | ~700px | two of three columns, inside the card's `p-10` |
-| `contact_with_image` / `_with_map` | ~600px | `lg:px-12 2xl:px-20` — the old `px-24` left 528px |
-| `contact_with_parallax` | 640px | panel is `w-full max-w-3xl`; a flex item without `w-full` shrank to its content and left 461px |
-| `newsletter.njk` | ~700px | three of five columns; a half column sat right on the line |
-| `events-inquiry.njk` | ~800px | two of three columns |
-| `employment.njk` | ~650px | seven of twelve columns |
+| Slot | 1024 | 1280 | 1440 | Why |
+| --- | --- | --- | --- | --- |
+| `contact.njk` | 583 | 710 | 817 | the form column is 2.2 of 3.2 parts of the row; the card pads `p-6` at lg, `p-10` from xl (two of three equal columns left 539px at 1024) |
+| `contact_with_image` / `_with_map` | ~416 | ~544 | ~624 | half the page minus `lg:px-12 2xl:px-20`: one column until 1440, accepted, the half layout cannot reach 576 below it |
+| `contact_with_parallax` | ~640 | ~640 | ~640 | panel is `w-full max-w-3xl`; a flex item without `w-full` shrank to its content and left 461px |
+| `newsletter.njk` | 766 | 692 | 788 | the copy stacks over the form below xl (form up to 48rem); from xl it is three of five columns (a 3/5 column at 1024 was ~540px) |
+| `events-inquiry.njk` | 619 | ~800 | ~800 | two of three columns |
+| `employment.njk` | 614 | ~680 | ~680 | eight of twelve columns at lg, seven from xl (seven at 1024 was 534px) |
+| the catering dialog | — | 638 | 638 | panel is `min(100vw - 1.5rem, 44rem)`, less its padding and frame; one column on a phone |
 
 Restyling a slot: keep it at or above 576px from `lg`, or accept a one-column
 form there on purpose. Measure the tag's width in the browser, don't guess
@@ -94,7 +129,7 @@ old discount bar used. Popups, dialogs and the tab launcher sit at
 `2147483000+`, above every layer a site defines. `mobile-menu.njk` still wins
 while open because a `<dialog>` shown with `showModal()` renders in the
 browser's top layer; a header variant that swaps the dialog for a positioned
-div gives that up (see CLAUDE.md).
+div gives that up (see "The 88 layers" in `~/.claude/context/client-site.md`).
 
 ### Fallback for a builder that strips scripts
 
@@ -118,9 +153,10 @@ form (`/restaurants/<id>/event_forms/<slug>`) plus a height listener.
      "Ready"; until then the reserve section draws the unavailable message.
    - **Popups** and **Order footer** — whatever the client wants; nothing on
      the site changes either way.
-3. **`client.forms`** — the four slugs. Delete a key whose page is off; the
-   `/events/` and `/employment/` tags only render when their
-   `theme.components.*` flag is on.
+3. **`client.forms`** — the four slugs, plus `catering` (the catering request
+   form, opened in a dialog by the catering band's button; `''` keeps the plain
+   link). Delete a key whose page is off; the `/events/` and `/employment/` tags
+   only render when their `theme.components.*` flag is on.
 4. **Build and look:** `npm run build`, then
 
    ```bash
@@ -180,7 +216,9 @@ out, wrappers gone, slots wide enough.
    around the contact and newsletter embeds, `height="…"`, `scrolling="no"`,
    `min-h-[…]` floors, load-bearing padding comments — and widen any slot
    under 576px at `lg` (the table above lists the template's numbers; a
-   client's restyled sections need measuring).
+   client's restyled sections need measuring). The frame (`.embed-frame`) is
+   the template's own look, not part of the swap: the upgrade tool leaves a
+   site's restyled wrappers as they are.
 6. **Take both old scripts out in the same deploy as the new one goes in.**
    `88.js` holds back its own order footer while the legacy
    `.cta-footer-container` is on the page, so a half-converted site keeps the

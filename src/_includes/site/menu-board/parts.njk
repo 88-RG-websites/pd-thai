@@ -1,0 +1,25 @@
+{#- Pieces of the configurable board (board.njk). -#}
+{%- macro pic(p, cls, sizes, eager) -%}
+<img src="{{ p.src }}"{% if p.srcset %} srcset="{{ p.srcset }}" sizes="{{ sizes or '100vw' }}"{% endif %} alt="{{ p.alt }}" width="{{ p.width }}" height="{{ p.height }}"{% if not eager %} loading="lazy"{% endif %} decoding="async" class="{{ cls }}">
+{%- endmacro %}
+
+{#- One dish. `nameTag` is the heading level for the name (h3 under a single-level board, h4 under groups). Every
+    data-88 mark of the stock board is kept: 88.js fills these fields live. -#}
+{%- macro dish(item, showPrices, nameTag) -%}
+<li class="menu-item" data-88-item="{{ item.id }}">
+  {%- if item.image %}
+  <div class="mb-3 overflow-hidden rounded-card" data-88-photo>
+    <img data-88-field="image"{% if item.imageKey %} data-88-image="{{ item.imageKey }}"{% endif %} src="{{ item.image }}" alt="{{ item.alt }}" width="{{ item.imageWidth }}" height="{{ item.imageHeight }}" class="h-auto w-full" loading="lazy" decoding="async">
+  </div>
+  {%- endif %}
+  <div class="mnb-row">
+    <{{ nameTag }} class="mnb-row__name text-lg font-semibold" data-88-field="name">{{ item.name }}</{{ nameTag }}>
+    {%- if item.badge %}<span class="mnb-row__badge">{{ item.badge }}</span>{% endif %}
+    <span class="mnb-row__leader" aria-hidden="true"></span>
+    {%- if showPrices %}
+    <p class="mnb-row__price font-display text-lg" data-88-field="price"{% if not item.price %} hidden{% endif %}>{{ item.price }}</p>
+    {%- endif %}
+  </div>
+  <p class="mnb-desc text-[0.95rem]/6" data-88-field="description"{% if not item.desc %} hidden{% endif %}>{{ item.desc }}</p>
+</li>
+{%- endmacro %}

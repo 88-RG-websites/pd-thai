@@ -1,0 +1,26 @@
+{# A site dialog that holds one 88 form (assets/js/form-dialog.js opens it).
+   Included right after the band whose button opens it, never inside a section.
+
+   Set before including:
+     dialogId     the dialog's id; the opener names it in data-form-dialog-open
+     dialogSlug   the 88 form's slug (client.forms.<name>)
+     dialogTitle  the visible heading, and the dialog's accessible name
+
+   A native <dialog> shown with showModal(): top layer (above the 88 order footer),
+   Escape, an inert page and focus return come with it. The form tag is plain
+   markup, so 88.js mounts it while the dialog is still closed and the form lays
+   out from the dialog's own width once it opens (the form pairs its fields two
+   per row above 575px of that width; the panel is 44rem wide from sm, so the
+   slot is ~600px+). Nothing here carries utility classes beyond the panel
+   look: the form paints its own card. #}
+<dialog id="{{ dialogId }}" class="form-dialog backdrop:bg-gray-900/70" data-form-dialog aria-labelledby="{{ dialogId }}-title">
+  <div class="form-dialog-panel rounded-card bg-white p-6 shadow-2xl sm:p-8">
+    <div class="flex items-start justify-between gap-4">
+      <h2 id="{{ dialogId }}-title" class="font-display text-2xl font-semibold text-gray-900">{{ dialogTitle }}</h2>
+      <button type="button" data-form-dialog-close class="-m-2 inline-flex size-11 shrink-0 items-center justify-center rounded-full text-gray-600 hover:text-gray-900" aria-label="Close">
+        <svg class="size-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+      </button>
+    </div>
+    <div class="embed-frame mt-5 overflow-clip"><div data-88-form="{{ dialogSlug }}"></div></div>
+  </div>
+</dialog>

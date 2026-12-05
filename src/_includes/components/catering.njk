@@ -4,6 +4,9 @@
    marketing line — it gets a band of its own, on ink, between the
    reservation band and visit. The action is whatever client.catering.ctaHref
    says: a mailto to the catering kitchen, a tel:, or the party-inquiry page.
+   With client.forms.catering set (the 88 form's slug) the button instead opens
+   that form in a site dialog (form-dialog.njk); ctaHref stays as its no-script
+   fallback and `catering.dialogTitle` is the dialog's heading.
 
    Two photographs at different scales rather than a pair: the first is the
    subject and runs tall, the second is a smaller supporting frame offset
@@ -31,13 +34,25 @@
         {% if client.catering.eyebrow %}<p class="eyebrow">{{ client.catering.eyebrow }}</p>{% endif %}
         <h2 class="section-title !mt-3 text-white lg:after:mx-0">{{ client.catering.title or "Catering" }}</h2>
         {% if client.catering.lede %}<p class="mt-6 text-pretty text-lg/8 text-gray-300">{{ client.catering.lede }}</p>{% endif %}
-        {% if client.catering.ctaLabel %}
+        {#- With client.forms.catering (and the 88 id) the button opens that form in a
+            dialog (form-dialog.njk, assets/js/form-dialog.js). It stays a real link to
+            ctaHref, so without script it does what it always did. -#}
+        {%- set cateringDialog = client.forms.catering and client.id %}
+        {%- set cateringIsTel = client.callButtons === false and client.catering.ctaHref and client.catering.ctaHref.indexOf('tel:') === 0 %}
+        {% if client.catering.ctaLabel and cateringIsTel %}
+        <p class="mt-9 text-lg text-white">{{ client.catering.ctaLabel }} <a href="{{ client.phoneHref or client.catering.ctaHref }}" class="font-display text-2xl font-semibold underline underline-offset-4 hover:text-primary-400">{{ client.phone }}</a></p>
+        {% elif client.catering.ctaLabel %}
         <a
           href="{{ client.catering.ctaHref }}"
+          {%- if cateringDialog %} data-form-dialog-open="catering-dialog" aria-haspopup="dialog"{% endif %}
           class="btn-accent mt-9 block w-full rounded-btn border border-transparent px-7 py-3.5 text-center text-sm font-semibold uppercase tracking-[0.08em] sm:inline-block sm:w-auto"
         >{{ client.catering.ctaLabel }}</a>
         {% endif %}
-        {% if client.catering.ctaNote %}<p class="mt-4 text-sm text-gray-400">{{ client.catering.ctaNote }}</p>{% endif %}
+        {% if client.catering.ctaNote %}
+        {#- {phone} in the note becomes a tel: text link, as in reserve.note. -#}
+        {%- set phoneLink %}<a href="{{ client.phoneHref }}" class="whitespace-nowrap font-medium text-white underline underline-offset-4 hover:text-primary-400">{{ client.phone }}</a>{% endset %}
+        <p class="mt-4 text-sm text-gray-400">{{ (client.catering.ctaNote | replace("{phone}", phoneLink) | safe) if client.phone else client.catering.ctaNote }}</p>
+        {% endif %}
       </div>
 
       <div class="lg:col-span-7" data-reveal="up" data-reveal-delay="1">
@@ -69,3 +84,7 @@
     </div>
   </div>
 </section>
+{%- if client.forms.catering and client.id and client.catering.ctaLabel %}
+{%- set dialogId = 'catering-dialog' %}{% set dialogSlug = client.forms.catering %}{% set dialogTitle = client.catering.dialogTitle or client.catering.ctaLabel %}
+{% include "components/form-dialog.njk" %}
+{%- endif %}

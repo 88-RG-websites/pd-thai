@@ -1,0 +1,40 @@
+{#- Fine print, then the closing band: Order, Call, hours. -#}
+{%- set b = menu.board %}
+{%- if menu.notes and menu.notes.length %}
+<div class="mnb-light">
+  <div class="container-site py-10">
+    {%- for note in menu.notes %}
+    <p class="max-w-3xl text-sm mnb-note{% if not loop.first %} mt-3{% endif %}">{{ note }}</p>
+    {%- endfor %}
+  </div>
+</div>
+{%- endif %}
+{%- if b.endBand %}
+{%- set canOrder = client.urls.order and client.onlineOrdering %}
+<section class="mnb-end" aria-labelledby="menu-end-title">
+  <div class="container-site flex flex-col items-start gap-8 py-14 md:flex-row md:items-center md:justify-between">
+    <div>
+      <h2 id="menu-end-title" class="font-display text-3xl font-bold uppercase sm:text-4xl">{{ b.endBand.title }}</h2>
+      {% if b.endBand.text %}<p class="mt-2 max-w-xl text-pretty text-lg/7 text-white/90">{{ b.endBand.text }}</p>{% endif %}
+      {%- if b.endBand.hours and client.hours.groups and client.hours.groups.length %}
+      <dl class="mt-4 space-y-1 text-sm/6 text-white/90">
+        {%- for group in client.hours.groups %}
+        <div class="flex gap-3"><dt class="whitespace-nowrap font-semibold">{{ group.days }}</dt><dd class="whitespace-nowrap">{{ group.time }}</dd></div>
+        {%- endfor %}
+      </dl>
+      {%- endif %}
+    </div>
+    <div class="flex flex-wrap gap-3">
+      {%- if canOrder %}
+      <a href="{{ client.urls.order }}" class="mnb-end__btn inline-block shrink-0 rounded-btn border border-transparent px-7 py-3.5 text-center text-base font-semibold uppercase tracking-[0.08em] transition-colors" data-order-location="menu_bottom">{{ client.menus.orderLabel or "Order Online" }}</a>
+      {%- endif %}
+      {%- if b.endBand.call and client.phone and client.callButtons !== false %}
+      <a href="{{ client.phoneHref }}" class="inline-block shrink-0 rounded-btn border border-white/70 px-7 py-3.5 text-center text-base font-semibold uppercase tracking-[0.08em] transition-colors hover:bg-white hover:text-black">Call {{ client.phone }}</a>
+      {%- endif %}
+      {%- if b.endBand.call and client.phone and client.callButtons === false %}
+      <a href="{{ client.phoneHref }}" class="self-center text-lg font-semibold underline underline-offset-4 hover:opacity-80">{{ client.phone }}</a>
+      {%- endif %}
+    </div>
+  </div>
+</section>
+{%- endif %}

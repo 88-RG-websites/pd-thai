@@ -18,17 +18,28 @@ export function initScrollReveal() {
     return;
   }
 
-  const observer = new IntersectionObserver((entries) => {
+  const reveal = (obs) => (entries) => {
     entries.forEach((entry) => {
       if (entry.isIntersecting) {
         entry.target.classList.add('is-revealed');
-        observer.unobserve(entry.target);
+        obs().unobserve(entry.target);
       }
     });
-  }, {
+  };
+
+  const observer = new IntersectionObserver(reveal(() => observer), {
     threshold: 0.15,
     rootMargin: '0px 0px -10% 0px',
   });
 
-  elements.forEach((el) => observer.observe(el));
+  // [data-reveal-early]: photo tiles. A tall tile (850px on a 1900px-wide
+  // gallery) waited for 15% of itself to clear the bottom 10% of the screen,
+  // so a row starting near the fold sat blank as an empty band (Counter
+  // Culture, 2026-12-03). These start their fade just before they enter.
+  const early = new IntersectionObserver(reveal(() => early), {
+    threshold: 0,
+    rootMargin: '0px 0px 15% 0px',
+  });
+
+  elements.forEach((el) => (el.hasAttribute('data-reveal-early') ? early : observer).observe(el));
 }

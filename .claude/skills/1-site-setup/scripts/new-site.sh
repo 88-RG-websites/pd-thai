@@ -42,12 +42,14 @@ rsync -a \
   --exclude /.claude/skills/upgrade-client-site \
   --exclude /.claude/skills/go-live \
   --exclude /template.json \
+  --exclude /docs \
   "$TEMPLATE_ROOT/" "$DEST/"
 
 cd "$DEST"
 
 # Fleet/ops tooling (scripts/upgrade, scripts/golive, scripts/server, server/,
-# the upgrade and go-live skills, template.json) is excluded above on
+# the upgrade and go-live skills, template.json, and docs/: fleet audits
+# with every site's data and the server's SSH lines) is excluded above on
 # purpose: it always runs FROM the template AGAINST a client path, so a copy
 # inside a client repo would go stale the moment the template's own tool
 # changes and could be run there by mistake. See CLAUDE.md's

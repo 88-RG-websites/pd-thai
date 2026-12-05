@@ -1,4 +1,5 @@
-{# Visit section: map beside three detail cards (address / hours / phone). #}
+{# Visit section: map beside three detail cards (address / grouped hours / phone). Off by default (theme.components.visit); the About card carries the same facts. #}
+{%- from "macros/hours.njk" import hoursList, closuresNote %}
 <section id="visit" class="section bg-white">
   <div class="container-site">
     <div class="section-head" data-reveal="up">
@@ -21,10 +22,10 @@
           <span class="mx-auto mb-4 flex size-10 items-center justify-center rounded-full bg-primary-500 text-white">
             <svg class="size-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a2 2 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
           </span>
-          <h3 class="text-sm font-semibold uppercase tracking-[0.14em] text-gray-500">{{ client.visit.addressLabel or "Address" }}</h3>
+          <h3 class="text-sm font-semibold uppercase tracking-[0.14em] text-gray-500">{{ client.visit.addressLabel or client.contact.labels.address }}</h3>
           <address class="mt-2 not-italic text-base/7 text-gray-900">
             {{ client.address.street }}<br>
-            {{ client.address.city }}, {{ client.address.state }} {{ client.address.zip }}
+            {{ client.address.city }}, {{ client.address.state }}&nbsp;{{ client.address.zip }}
           </address>
           <a href="{{ client.googleMapsUrl }}" target="_blank" rel="noopener noreferrer" class="mt-2 text-sm font-medium text-primary-600 underline underline-offset-4 hover:text-primary-700">{{ client.visit.mapLinkLabel or "Open in Google Maps" }}</a>
         </div>
@@ -33,16 +34,9 @@
           <span class="mx-auto mb-4 flex size-10 items-center justify-center rounded-full bg-primary-500 text-white">
             <svg class="size-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
           </span>
-          <h3 class="text-sm font-semibold uppercase tracking-[0.14em] text-gray-500">{{ client.visit.hoursLabel or "Hours" }}</h3>
-          <dl class="mt-2 space-y-2 text-sm/6 text-gray-600">
-            {% for schedule in client.hours.schedule %}
-            <div>
-              <dt class="font-medium text-gray-900">{{ schedule.day }}</dt>
-              {# A business with one continuous range leaves `lunch` off — don't print a stray comma. #}
-              <dd>{{ schedule.lunch }}{% if schedule.lunch and schedule.dinner %}, {% endif %}{{ schedule.dinner }}</dd>
-            </div>
-            {% endfor %}
-          </dl>
+          <h3 class="text-sm font-semibold uppercase tracking-[0.14em] text-gray-500">{{ client.visit.hoursLabel or client.contact.labels.hours }}</h3>
+          {{ hoursList(client.hours.groups, "mt-2 space-y-2 text-sm/6") }}
+          {{ closuresNote(client.hours.closures, client.hours.closuresLabel) }}
         </div>
 
         <div class="flex flex-col justify-center rounded-card bg-secondary-50 p-6 text-center outline outline-1 outline-black/5 lg:flex-1">
@@ -51,7 +45,7 @@
           </span>
           <h3 class="text-sm font-semibold uppercase tracking-[0.14em] text-gray-500">{{ client.visit.contactLabel or "Get in touch" }}</h3>
           <p class="mt-2 text-base/7">
-            <a href="tel:{{ client.phone }}" class="font-medium text-gray-900 hover:text-primary-600">{{ client.phone }}</a>
+            <a href="{{ client.phoneHref }}" class="font-medium text-gray-900 hover:text-primary-600">{{ client.phone }}</a>
             {#- Optional; see contact.njk. The <br> is inside the guard so a
                 client with no email gets one clean line, not a trailing break. #}
             {%- if client.email %}<br>

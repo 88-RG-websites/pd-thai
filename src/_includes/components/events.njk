@@ -13,7 +13,7 @@
    Every note is a promise the client has to keep. Write none of them from
    inference — no capacity, minimum spend or lead time the business hasn't
    stated. See the copy rules in the 2-site-build skill (references/content.md). #}
-<section class="section bg-white">
+<section class="section section-first bg-white">
   <div class="container-site">
     <div class="grid grid-cols-1 items-center gap-14 lg:grid-cols-12 lg:gap-8">
       <div class="order-2 text-center lg:order-1 lg:col-span-6 lg:text-left" data-reveal="up">
@@ -37,7 +37,11 @@
         <div class="mt-8 flex flex-wrap items-center justify-center gap-3 lg:justify-start">
           <a href="#inquiry" class="rounded-btn border border-transparent btn-accent px-6 py-3 text-sm font-semibold uppercase tracking-[0.08em]">{{ client.events.formEyebrow or "Party inquiry" }}</a>
           {% if client.phone %}
-          <a href="tel:{{ client.phone }}" class="rounded-btn border border-gray-300 px-6 py-3 text-sm font-semibold uppercase tracking-[0.08em] text-gray-700 transition-colors hover:border-gray-400 hover:bg-gray-50">{{ client.phone }}</a>
+          {%- if client.callButtons === false %}
+          <a href="{{ client.phoneHref }}" class="inline-flex min-h-11 items-center px-2 font-display text-xl font-semibold text-gray-900 underline underline-offset-4 hover:text-primary-600">{{ client.phone }}</a>
+          {%- else %}
+          <a href="{{ client.phoneHref }}" class="rounded-btn border border-gray-300 px-6 py-3 text-sm font-semibold uppercase tracking-[0.08em] text-gray-700 transition-colors hover:border-gray-400 hover:bg-gray-50">{{ client.phone }}</a>
+          {%- endif %}
           {% endif %}
         </div>
       </div>

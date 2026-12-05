@@ -1,0 +1,38 @@
+{#- The masthead: menu.board.masthead is photo, split, plain or custom (the site's own
+    src/_includes/site/menu-masthead.njk). The built ones share the eyebrow, the h1, the intro and the
+    Order and Call buttons; no load motion, so nothing to switch off under reduced motion. -#}
+{%- from "site/menu-board/parts.njk" import pic %}
+{%- set b = menu.board %}
+{%- if b.masthead == "custom" %}
+{% include "site/menu-masthead.njk" ignore missing %}
+{%- else %}
+{%- set photo = b.mastheadPhoto %}
+{%- set eyebrow = b.eyebrow or client.menus.eyebrow %}
+<section class="mnb-mast mnb-mast--{{ b.masthead }} {{ 'mnb-light' if b.masthead == 'plain' else 'mnb-dark' }}" aria-labelledby="menu-title">
+  {%- if b.masthead == "photo" and photo %}{{ pic(photo, "mnb-mast__photo", "100vw", true) }}{% endif %}
+  <div class="mnb-mast__inner container-site grid items-center gap-12 py-16 sm:py-20 lg:py-24{% if b.masthead == 'plain' %} text-center{% endif %}{% if b.masthead == 'split' and photo %} lg:grid-cols-12 lg:gap-10{% endif %}">
+    <div{% if b.masthead == 'split' and photo %} class="lg:col-span-6"{% endif %}>
+      {% if eyebrow %}<p class="mnb-mast__eyebrow font-display text-lg font-semibold tracking-[0.04em]" style="color: var(--mnb-accent)">{{ eyebrow }}</p>{% endif %}
+      <h1 id="menu-title" class="mnb-mast__title mt-4 text-balance font-display text-5xl font-bold uppercase leading-[0.95] sm:text-6xl xl:text-7xl">{{ client.menus.pageHeading or client.menus.title or "Menu" }}</h1>
+      {% if menu.intro %}<p class="mt-6 max-w-xl text-pretty text-lg/8{% if b.masthead == 'plain' %} mx-auto{% endif %}" style="color: var(--mnb-muted)">{{ menu.intro }}</p>{% endif %}
+      <div class="mt-9 flex flex-wrap gap-3{% if b.masthead == 'plain' %} justify-center{% endif %}">
+        {%- if client.urls.order and client.onlineOrdering %}
+        <a href="{{ client.urls.order }}" class="btn-accent inline-block rounded-btn border border-transparent px-7 py-3.5 text-center text-base font-semibold uppercase tracking-[0.08em]" data-order-location="menu_top">{{ client.menus.orderLabel or "Order Online" }}</a>
+        {%- endif %}
+        {%- if client.phone and client.callButtons !== false %}
+        <a href="{{ client.phoneHref }}" class="inline-block rounded-btn border border-current px-7 py-3.5 text-center text-base font-semibold uppercase tracking-[0.08em] opacity-90 transition-colors {{ 'hover:bg-black hover:text-white' if b.masthead == 'plain' else 'hover:bg-white hover:text-black' }} hover:opacity-100">Call {{ client.phone }}</a>
+        {%- endif %}
+      </div>
+      {%- if client.phone and client.callButtons === false %}
+      <p class="mt-5 text-base"><a href="{{ client.phoneHref }}" class="font-semibold underline underline-offset-4 hover:opacity-80">{{ client.phone }}</a></p>
+      {%- endif %}
+      {%- if client.hours.groups and client.hours.groups.length %}
+      <p class="mnb-mast__meta mt-7 text-sm font-semibold uppercase tracking-[0.14em]" style="color: var(--mnb-muted)">{{ client.hours.groups[0].days }} &middot; {{ client.hours.groups[0].time }}</p>
+      {%- endif %}
+    </div>
+    {%- if b.masthead == "split" and photo %}
+    <div class="lg:col-span-6"><div class="mnb-frame">{{ pic(photo, "mnb-mast__split-photo", "(min-width: 1024px) 50vw, 100vw", true) }}</div></div>
+    {%- endif %}
+  </div>
+</section>
+{%- endif %}

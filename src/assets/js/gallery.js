@@ -18,18 +18,31 @@ export function initGallery() {
   });
   if (!lightbox) return;
 
-  const items = Array.from(thumbs).map((img) => ({
-    src: img.dataset.fullImage || img.src,
-    alt: img.alt,
-  }));
+  // The lightbox pages through the tiles on screen. A layout that hides some
+  // tiles at a width (a mosaic that shows fewer cells on a phone) would
+  // otherwise let the arrows step onto images nobody can see, so the list is
+  // built when the lightbox opens, from whatever is visible then.
+  const isVisible = (img) => {
+    const tile = img.closest('figure') || img;
+    return tile.getClientRects().length > 0;
+  };
+  const openAt = (img) => {
+    const visible = Array.from(thumbs).filter(isVisible);
+    const index = visible.indexOf(img);
+    if (index === -1) return;
+    lightbox.open(
+      index,
+      visible.map((thumb) => ({ src: thumb.dataset.fullImage || thumb.src, alt: thumb.alt }))
+    );
+  };
 
-  thumbs.forEach((img, index) => {
-    img.addEventListener('click', () => lightbox.open(index, items));
+  thumbs.forEach((img) => {
+    img.addEventListener('click', () => openAt(img));
     // Thumbnails carry role="button" + tabindex="0" — finish the contract.
     img.addEventListener('keydown', (event) => {
       if (event.key === 'Enter' || event.key === ' ') {
         event.preventDefault();
-        lightbox.open(index, items);
+        openAt(img);
       }
     });
   });

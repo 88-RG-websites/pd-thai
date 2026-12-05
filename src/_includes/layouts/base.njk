@@ -22,10 +22,16 @@
      content is a single embed sized to the space under the header — the menu
      iframe. They lock the page scroll and drop the footer so the only
      scrollbar is the embed's own; without this the page is one viewport plus
-     a footer and the browser shows a second, near-useless outer scrollbar. #}
+     a footer and the browser shows a second, near-useless outer scrollbar.
+     The body below is exactly one viewport tall, and the viewport-page block
+     in styles.scss makes it a column: the header joins the flow and <main>
+     takes the rest, so the embed is sized by the header's real height, never
+     by a token standing in for it. #}
   {# The centered-logo header is taller than the default bar and floats below
      the top edge on desktop, so it re-anchors --header-height (styles.scss) —
-     hero padding and anchor scroll offsets follow from that one variable. #}
+     hero padding and anchor scroll offsets follow from that one variable — and
+     sets --header-top and --header-overhang, which tell a viewport page how
+     far its paint runs above and below its own box. #}
   <body class="font-body{% if theme.style.titleRule == 'bar' %} has-title-rule{% endif %}{% if theme.components.header == 'header_center' %} is-header-center{% endif %}{% if viewportPage %} h-svh overflow-hidden{% endif %}">
     {# Skip link: a keyboard or screen-reader visitor otherwise tabs through
        every nav label and CTA on each page before reaching the content.

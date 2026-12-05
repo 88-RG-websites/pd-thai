@@ -12,8 +12,8 @@
     {%- for step, hex in theme.colors.accent %}
     --c-accent-{{ step }}: {{ hex }};
     {%- endfor %}
-    --font-display: '{{ theme.fonts.display.family }}', {{ theme.fonts.display.fallback }};
-    --font-body: '{{ theme.fonts.body.family }}', {{ theme.fonts.body.fallback }};
+    --font-display: '{{ theme.fonts.display.family }}', {{ theme.fonts.display.fallback | safe }};
+    --font-body: '{{ theme.fonts.body.family }}', {{ theme.fonts.body.fallback | safe }};
     --overlay: {{ theme.overlay }};
     --radius-btn: {{ theme.style.radius.btn }};
     --radius-card: {{ theme.style.radius.card }};

@@ -1,8 +1,8 @@
 {
   "template": "restaurant-template",
-  "sha": "f34b19ef420c8955da36f9d68c2ddeca282ca8a3",
-  "syncedAt": "2026-10-06T18:33:15.171Z",
-  "base": "f34b19ef420c8955da36f9d68c2ddeca282ca8a3",
+  "sha": "6ed8105cd43d8637cd120fe41d407e5efa36ce59",
+  "syncedAt": "2026-12-05T02:46:50.654Z",
+  "base": "6ed8105cd43d8637cd120fe41d407e5efa36ce59",
   "migrations": [
     "010",
     "020",
@@ -25,6 +25,10 @@
     "src/_includes/components/info.njk": "look",
     "src/_includes/components/info_two.njk": "look",
     "src/_includes/components/menus.njk": "look",
-    "src/_includes/components/parallax-break.njk": "look"
+    "src/_includes/components/parallax-break.njk": "look",
+    "src/404.njk": "look",
+    "src/_includes/components/faq.njk": "look",
+    "src/_includes/components/mobile-menu.njk": "look",
+    "src/_includes/components/reviews.njk": "look"
   }
 }

@@ -84,7 +84,10 @@ around the room, the exterior and the brand artwork instead.
 - Download with curl into a temp dir; keep only images ≥ ~800px wide
   (`sips -g pixelWidth`). Skip icons, sprites, badges, third-party widgets.
 - Dedupe (same file under multiple URLs — compare checksums).
-- **Retouch and convert in one step, via the `retouch-photos` skill.** A
+- **Triage first, refine every `fix`, then retouch and convert in one step,
+  via the `retouch-photos` skill** (`1-site-setup`, "Photos: refinement is
+  required"; the `fix` photos go through `client-media` / `restaurant-photos`
+  before this step, and the photo map in `BUILD.md` records each). A
   client's photos are usually shot under restaurant lighting — warm cast,
   crushed shadows, flat contrast — and grading them is much of the difference
   between a site that looks designed and one that looks scraped. Run
@@ -119,13 +122,19 @@ around the room, the exterior and the brand artwork instead.
   it the build still works (a photo with no dims is laid out 4:3 and the build
   warns), but the rows are wrong.
 - **Curate `client.homeWall` (9 photos).** The homepage wall shows nine tiles
-  in the order given and a floating "see the gallery" button sits over tile 9,
-  the wide strip in the last row. Choose tile 9 first: it must be plain (a
-  table, a bar top, a wall of bottles), never a face, a lone dish or
-  lettering. Put the strongest landscape in tile 1 (the big feature tile in
-  the default `mosaic` map) and portraits in 2 and 3. Leave `homeWall` empty
+  in the order given; the "View the full gallery" button floats over the
+  bottom of the wall (`hwall-foot`), so no tile carries it and none has to be
+  plain. Put the strongest landscape in tile 1 (the big feature tile in the
+  default `mosaic` map) and portraits in 2 and 3. Leave `homeWall` empty
   only if the first nine `galleryImages` already satisfy this; fewer than nine
-  leaves holes. Look at the built wall at 375, 768 and 1440 before moving on.
+  leaves holes. Look at the built wall at 375, 768, 1024, 1280 and 1440 before moving on.
+- **Tag every `galleryImages[]` entry with `kind` and `focus`.** `kind` is one
+  of `food|room|drink|people|exterior|detail`; `lib/site.js` reorders the
+  gallery so no two neighbours share a kind (unless `client.gallery.interleave`
+  is `false`), and `/gallery/` crops with `object-fit: cover` at the entry's
+  `focus` (`object-position`, e.g. `'50% 30%'`). `client.homeWall` keeps its
+  own order. Look at the photo for the kind and the subject; never guess from
+  the filename.
 - **Hero entries carry `width`, `height`, `alt` and `focus`.**
   `client.heroImages[]` is `{src, portrait, width, height, alt, focus}` (plus
   optional `tagline`/`blurb` for per-slide copy): the dimensions stop the first

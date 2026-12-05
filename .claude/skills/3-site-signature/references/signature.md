@@ -25,7 +25,7 @@ Pick from these. Two well-executed departures beat four half-ones.
 
 **This is the main axis.** Not the order of the sections — the organisation
 *inside* them. The stock spine (`hero → about → menus → wall → reserve →
-faq → newsletter → contact`) is the order that works, and shuffling it is
+newsletter → contact → faq`) is the order that works, and shuffling it is
 not what makes a site distinctive; it mostly makes it worse. What makes two
 sites read as different designers' work is that each section is arranged for
 its own client.
@@ -54,13 +54,16 @@ missing that. Rearranging for variety alone reads as arbitrary.
 
 Presence is part of this axis too: drop a section the client has nothing to
 fill, add one they have real content for. Dropping and adding is fine —
-reordering the spine is the move to leave alone.
+reordering the spine is the move to leave alone. The FAQ is always the last
+section before the footer. Video is never a band of its own: a film plays in
+the hero (`client.heroVideo`), so a departure never adds a reel or video band.
 
 If a genuine reason to reorder does appear, **re-derive the ground
 alternation** afterwards. The stock grounds are hero photo / about white /
-menus secondary-50 / wall dark (`galleryTone`) / reserve photo / faq
-secondary-50 / newsletter primary-600 / contact secondary-50, arranged so no
-two neighbours share one (`template-map.md`, "Homepage, in order"); a naive
+menus secondary-50 / wall dark (`galleryTone`) / reserve photo /
+newsletter primary-600 / contact secondary-50 / faq (the ground that clears
+contact and the footer: `template-map.md`, "Homepage, in order"), arranged so no
+two neighbours share one; a naive
 reorder puts two light sections together and the page reads as one slab.
 
 ### 2. Ground and value
@@ -298,6 +301,8 @@ pick it deliberately:
 | Slot | Values |
 | --- | --- |
 | `components.about` | `about` / `about_parallax` / `about_seam` |
+| `about.layout` | `image-right` / `image-left` / `collage` (a shape-changing slot) |
+| `style.galleryLayout` | `asymmetric` / `rows` (a shape-changing slot for `/gallery/`) |
 | `components.menus` | `menus` / `menus_schedule` |
 | `components.contact` | `contact` / `contact_with_image` / `contact_with_map` / `contact_with_parallax` |
 | `components.homeWall` | `mosaic` / `strip` / `bento` (a shape-changing slot: the wall's map differs, not only its tone) |
@@ -308,8 +313,8 @@ pick it deliberately:
 | `style.button.text`, `heroBarTone`, `galleryTone`, radii, shadows | as `2-site-build`'s theming.md |
 
 **Differ from every previous build on at least three slots that change
-shape, not colour** — about, menus, the `homeWall` variant, seam, an extra
-band. `homeWall` counts: pick the wall no sibling has, and if the three
+shape, not colour** — about (component or `about.layout`), menus, the
+`homeWall` variant, gallery layout, seam, an extra band. `homeWall` counts: pick the wall no sibling has, and if the three
 variants are all spent, theme the tiles (above) rather than repeat one. The
 hand-built departures (above) add the rest. A tuple that only differs in
 `galleryTone` and radius is the same page in a new coat. Write the chosen

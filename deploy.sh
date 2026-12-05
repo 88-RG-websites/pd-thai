@@ -188,6 +188,13 @@ else
   read -rp "Enter choice [1-2]: " choice
 fi
 
+# A build pointed at another 88 (staging demo accounts, site-menu.md) is a
+# prospect preview and nothing else: its order links and menu feed would reach
+# production visitors. Every mode but preview refuses, --dry-run included.
+if [[ -n "${EIGHTY_EIGHT_ORIGIN:-}${EIGHTY_EIGHT_ID:-}" && "$choice" != "2" ]]; then
+  refuse "EIGHTY_EIGHT_ORIGIN / EIGHTY_EIGHT_ID are set: that build points at another 88 and may only go to preview"
+fi
+
 if [[ "$choice" != "1" ]]; then
   [[ -z "$DRY_RUN" ]] || refuse "--dry-run is only for production --confirm <domain>"
   [[ "$choice" == "3" || -z "$CONFIRM_SET" ]] || refuse "--confirm is only for production and rollback"

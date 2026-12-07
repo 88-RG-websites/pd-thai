@@ -59,11 +59,17 @@ root, the images in `src/assets/images/`, and legacy-site screenshots under
 `extraction/`. A blocked source or a missing fact becomes a `gaps` entry, never
 a stall.
 
-Photos finish with three template steps (details in extraction.md): run
+Before the photos are used, inspect every room, exterior and hero frame for wall splashes,
+floor or carpet dirt and torn seats, and clean them with the `restaurant-photos` skill's
+"Room checklist" (same place, judged beside the source; a frame that fails keeps its current
+image and is named in the report).
+
+Photos finish with four template steps (details in extraction.md): run
 `scripts/optimize-gallery.sh` to write `src/_data/galleryDims.json` and the
-`gN-r.webp` tiles, curate `client.homeWall` (9) so the tile under the floating
-button is plain, and give every `heroImages[]` entry `width`, `height`, `alt`
-and `focus`.
+`gN-r.webp` tiles, curate `client.homeWall` (9, in tile order), give every
+`heroImages[]` entry `width`, `height`, `alt` and `focus`, and tag every
+`galleryImages[]` entry with its `kind` (`food|room|drink|people|exterior|detail`)
+and `focus`, so the gallery can interleave kinds and crop on the subject.
 
 Ask the owner for their **SEO keyword group** (the phrases they want to rank
 for, e.g. "italian restaurants near wall street") and record it verbatim in
@@ -104,13 +110,25 @@ so that the build phase uses the value without re-deriving it:
   would rest on (a catering menu on a business whose site never mentions
   catering) goes in Open questions as `BLOCKING for 2-site-build`.
 
-## Photos
+## Photos: refinement is required
 
-Photos go through the `retouch-photos` skill before conversion. It owns the
-webp write, so nothing re-encodes after it (extraction.md, "Images"). Without
-ImageMagick it exits 3: use the photos as they are and record the skip under
-Photo retouch in `BUILD.md`. Otherwise record graded / left alone /
-auto-reverted, with the reason for any revert.
+Every photo is triaged, and every one that needs work is refined before any
+page uses it:
+
+1. **Triage** the whole intake with `client-media` (`triage.tsv`: resolution,
+   blur, exposure, cast, `use` / `fix` / `reject`). Rejects stay out of the repo.
+2. **Refine every `fix`** (low-res, soft, dark, colour cast, noisy) through
+   `client-media`, `restaurant-photos` or `retouch-photos` (the order of
+   preference for the job: upscale and denoise, then a reshoot recipe for a
+   hopeless dish or room, then a grade). A `fix` photo is never used as it came.
+3. **Grade the rest** through `retouch-photos` before conversion. It owns the
+   webp write, so nothing re-encodes after it (extraction.md, "Images").
+   Without ImageMagick it exits 3: record the skip under Photo retouch in
+   `BUILD.md`, and every `fix` photo stays out until it can be refined.
+4. **Record it.** `BUILD.md` carries a photo map, one row per used photo:
+   file, `kind`, `focus`, triage verdict, **refined** (what was done, or
+   `none needed`). `4-site-review` fails a used photo that was `fix` and is
+   not marked refined.
 
 Keep this phase's context small: summarise measurement output rather than
 printing it per image, and look at contact sheets rather than one image at a

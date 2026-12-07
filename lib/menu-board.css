@@ -1,0 +1,131 @@
+/* The configurable menu board (site/menu-board/*.njk, settings in client.js `menuBoard`).
+   Loaded by tailwind.config.js as component classes: Tailwind emits a rule only when a
+   template uses its class, so a site that never draws the board gets none of this CSS. */
+
+/* Grounds. A band sets its own text and accent so a dish row reads on either. */
+.mnb { background: var(--c-secondary-50); color: var(--c-secondary-900); }
+.mnb-light { background: var(--c-secondary-50); color: var(--c-secondary-900); --mnb-muted: color-mix(in srgb, currentColor 72%, transparent); --mnb-accent: var(--c-primary-600); --mnb-rule: rgb(0 0 0 / 0.14); --mnb-ring: #1a1817; }
+.mnb-dark { background: var(--c-secondary-800); color: var(--c-secondary-50); --mnb-muted: color-mix(in srgb, currentColor 78%, transparent); --mnb-accent: var(--c-primary-300); --mnb-rule: rgb(255 255 255 / 0.16); --mnb-ring: #0f0e0d; }
+.mnb--single .mnb-band + .mnb-band,
+.mnb--single .mnb-head + .mnb-band { border-top: 1px solid var(--mnb-rule); }
+
+/* Masthead. */
+.mnb-mast { position: relative; overflow: hidden; padding-top: var(--header-height); }
+.mnb-mast__photo { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; object-fit: cover; }
+/* photo: a tall full-bleed photo, the type set low over a gradient. */
+.mnb-mast--photo { display: flex; min-height: min(80vh, 36rem); }
+.mnb-mast--photo::after { content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(0deg, rgb(0 0 0 / 0.82), rgb(0 0 0 / 0.2) 70%, rgb(0 0 0 / 0.45)); }
+.mnb-mast--photo .mnb-mast__inner { position: relative; z-index: 2; align-self: flex-end; width: 100%; color: #fff; }
+/* split: text beside a framed photo; an offset outline sits behind the frame. */
+.mnb-frame { position: relative; margin: 0 1.25rem 1.25rem 0; }
+.mnb-frame::before { content: ''; position: absolute; inset: 1.25rem -1.25rem -1.25rem 1.25rem; border: 3px solid var(--c-primary-500); border-radius: var(--radius-img); }
+.mnb-mast__split-photo { position: relative; display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-img); box-shadow: 0 30px 60px -24px rgb(0 0 0 / 0.6); }
+@media (min-width: 1024px) { .mnb-mast__split-photo { aspect-ratio: 4 / 5; max-height: 34rem; } }
+/* plain: a typographic masthead, ruled above and below, the kicker set between rules. */
+.mnb-mast--plain { border-bottom: 1px solid var(--mnb-rule); }
+.mnb-mast--plain .mnb-mast__inner { position: relative; }
+.mnb-mast--plain .mnb-mast__inner::after { content: ''; position: absolute; left: var(--mnb-gutter, 1.5rem); right: var(--mnb-gutter, 1.5rem); border-top: 3px double var(--mnb-rule); }
+.mnb-mast--plain .mnb-mast__inner::after { bottom: 1.5rem; }
+.mnb-mast--plain .mnb-mast__title { font-size: clamp(3rem, 8vw, 6.5rem); line-height: 0.95; background: linear-gradient(var(--c-primary-500), var(--c-primary-500)) center bottom / 5rem 4px no-repeat; padding-bottom: 1.3rem; }
+.mnb-mast__meta { opacity: 0.9; }
+
+/* Sticky bar of the groups. */
+.mnb-jump { scrollbar-width: none; }
+.mnb-jump::-webkit-scrollbar { display: none; }
+
+/* A group's header: kicker, title, an optional round label with a letter. */
+.mnb-label {
+  display: grid; flex: none; place-items: center;
+  width: clamp(4rem, 8vw, 6rem); aspect-ratio: 1; border-radius: 9999px;
+  background: var(--c-primary-500); color: #fff;
+  font-family: var(--font-display); font-weight: 700; font-size: clamp(1.8rem, 4vw, 2.8rem); line-height: 1;
+  margin: clamp(0.6rem, 1.4vw, 0.9rem);
+  box-shadow: 0 0 0 clamp(0.6rem, 1.4vw, 0.9rem) var(--mnb-ring), 0 0 0 calc(clamp(0.6rem, 1.4vw, 0.9rem) + 1px) rgb(255 255 255 / 0.12);
+}
+
+/* A group header with its photo behind it. */
+.mnb-head--banner { position: relative; overflow: hidden; color: #fff; }
+.mnb-head--banner::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(0 0 0 / 0.78), rgb(0 0 0 / 0.3)); }
+.mnb-head__photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.mnb-head--banner > .container-site { position: relative; z-index: 1; padding-block: 5rem; }
+@media (min-width: 1024px) { .mnb-head--banner > .container-site { padding-block: 7rem; } }
+
+/* Photo strip between groups: three across from sm, one wide on a phone. */
+.mnb-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; padding: 0.5rem; background: var(--c-secondary-900); }
+.mnb-strip figure { position: relative; overflow: hidden; margin: 0; }
+.mnb-strip img { display: block; width: 100%; height: 100%; object-fit: cover; aspect-ratio: 4 / 5; }
+.mnb-strip figcaption { position: absolute; inset: auto 0 0; padding: 2.5rem 1rem 0.75rem; background: linear-gradient(to top, rgb(0 0 0 / 0.7), transparent); color: #fff; font-size: 0.875rem; font-weight: 600; }
+@media (max-width: 639px) {
+  .mnb-strip { grid-template-columns: 1fr; }
+  .mnb-strip figure:not(:first-child) { display: none; }
+  .mnb-strip img { aspect-ratio: 4 / 3; }
+}
+
+/* Section heading: a short accent rule under it. */
+.mnb-sec { padding-bottom: 0.6rem; background: linear-gradient(var(--c-primary-500), var(--c-primary-500)) left bottom / 3rem 3px no-repeat; }
+.mnb-note { color: var(--mnb-muted); }
+
+/* Dishes. The rows share one markup; the list's modifier sets how the price sits. */
+.mnb-items { margin-top: 1.5rem; column-gap: 4rem; }
+.mnb-items > .menu-item { break-inside: avoid; margin-bottom: 1rem; }
+.mnb-items--1 { max-width: 48rem; }
+@media (min-width: 768px) { .mnb-items--2 { columns: 2; } }
+.mnb-items--cards { display: grid; gap: 2rem 2.5rem; }
+@media (min-width: 640px) and (max-width: 1023px) { .mnb-items--cards { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 1024px) { .mnb-items--cards { grid-template-columns: repeat(3, 1fr); } }
+.mnb-items--cards > .menu-item { margin-bottom: 0; }
+
+.mnb-row { display: flex; align-items: baseline; gap: 0.6rem; }
+.mnb-row__name { flex: 0 1 auto; min-width: 0; text-wrap: balance; }
+.mnb-row__price { flex: none; font-weight: 600; color: var(--mnb-accent); }
+.mnb-row__price[hidden] { display: none; }
+.mnb-row__badge { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--mnb-accent); }
+.mnb-row__leader { display: none; }
+.mnb-desc { margin-top: 0.25rem; max-width: 65ch; color: var(--mnb-muted); text-wrap: pretty; }
+
+/* leader: name, a dotted line, price. */
+.mnb-rows--leader .mnb-row__leader { display: block; flex: 1 1 1.5rem; min-width: 1.5rem; border-bottom: 2px dotted currentColor; opacity: 0.28; transform: translateY(-0.28em); }
+/* column: the price in a right-hand column, a hairline under each dish. */
+.mnb-rows--column .mnb-row { justify-content: space-between; }
+.mnb-rows--column .menu-item { padding-bottom: 0.9rem; border-bottom: 1px solid var(--mnb-rule); }
+.mnb-rows--column .mnb-row__price { margin-left: auto; min-width: 3.5rem; text-align: right; }
+/* inline: the price follows the name on the same line. */
+.mnb-rows--inline .mnb-row { flex-wrap: wrap; gap: 0.25rem 0.5rem; }
+.mnb-rows--inline .mnb-row__price::before { content: '\2014'; margin-right: 0.5rem; font-weight: 400; opacity: 0.5; }
+/* under: the price on its own line below the name. */
+.mnb-rows--under .mnb-row { flex-direction: column; gap: 0.1rem; }
+
+/* End band. */
+.mnb-end { background: var(--c-primary-600); color: #fff; }
+.mnb-end__btn { background: var(--c-secondary-900); color: #fff; }
+.mnb-end__btn:hover { background: #000; }
+
+/* Anchors clear the header plus the sticky bar. The site stylesheet's own [id] rule comes later in the
+   cascade, so these carry a second class to win on specificity. */
+.mnb .mnb-head, .mnb .menu-section { scroll-margin-top: calc(var(--header-height) + 5rem); }
+
+/* single ground: group headers are centred and ruled, like a printed list's chapter heads. */
+.mnb--single .mnb-head header { flex-direction: column; text-align: center; gap: 0.5rem; }
+.mnb--single .mnb-head h2::after { content: ''; display: block; width: 3rem; height: 3px; margin: 1rem auto 0; background: var(--c-primary-500); }
+
+/* One column: a ledger. From lg the section's heading stands in a left column and the dishes run in one wide measure beside it. */
+@media (min-width: 1024px) {
+  .mnb-band--ledger > .container-site { display: grid; grid-template-columns: 18rem minmax(0, 58rem); column-gap: 5rem; justify-content: center; align-content: start; }
+  .mnb-band--ledger .mnb-sec { grid-column: 1; align-self: start; }
+  .mnb-band--ledger .mnb-note { grid-column: 1; }
+  .mnb-band--ledger .mnb-items { grid-column: 2; grid-row: 1 / span 3; margin-top: 0; max-width: none; }
+}
+
+/* dark ground: a rule opens each group, as the bands share one colour. */
+.mnb--dark .mnb-band + .mnb-head { border-top: 1px solid var(--mnb-rule); }
+
+/* cards: dish photos in a grid. */
+.mnb-items--cards [data-88-photo] img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.mnb-items--cards .menu-item { display: flex; flex-direction: column; }
+
+/* A dish photo in a list is a thumbnail, not a card. */
+.mnb-mast--photo .mnb-mast__eyebrow { color: #fff !important; text-shadow: 0 1px 8px rgb(0 0 0 / 0.6); }
+.mnb-items:not(.mnb-items--cards) [data-88-photo] { max-width: 15rem; }
+.mnb-items:not(.mnb-items--cards) .menu-item:has([data-88-photo]) { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); column-gap: 1.25rem; align-items: start; }
+.mnb-items:not(.mnb-items--cards) .menu-item:has([data-88-photo]) > [data-88-photo] { grid-row: 1 / span 2; margin: 0; max-width: none; }
+.mnb-items:not(.mnb-items--cards) [data-88-photo] img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }

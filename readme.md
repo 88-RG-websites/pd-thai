@@ -47,9 +47,10 @@ components: {
   about: 'about',          // or 'about_parallax'
   contact: 'contact',      // or contact_with_image | _with_map | _with_parallax
   galleryOnHome: false,    // photos live on /gallery/ by default
-  heroBar: true,           // info strip under the hero
-  carousel: true,
-  visit: true,
+  heroBar: false,          // info strip under the hero; off, the About card holds address, hours, phone
+  carousel: false,         // opt-in; the homepage photos are the wall below
+  homeWall: 'mosaic',      // 'mosaic' | 'strip' | 'bento' | '' (off); photo wall after menus
+  visit: false,            // opt-in hours/address band; the About card already has them
   parallaxBreak: false,
   galleryMasonry: false,
   newsletter: true,      // email-list band; also needs client.id
@@ -64,7 +65,7 @@ exceptional: see the signature pass below.
 ### Layout and type are a system, not per-section guesswork
 
 `src/assets/sass/styles.scss` defines `.section` (vertical rhythm),
-`.container-site` (max width + gutters), `.section-head` / `.eyebrow` /
+`.container-site` (96rem, `px-6 lg:px-10 2xl:px-16`; `.container-wide` is 120rem for the header, hero and footer), `.section-first`, `.section-head` / `.eyebrow` /
 `.section-title` / `.lede`, `.card-grid` and `.panel` under
 `@layer components`. Build new sections from those instead of re-picking
 `py-*` and heading sizes. Shape tokens (`rounded-btn` / `rounded-card` /
@@ -74,7 +75,7 @@ exceptional: see the signature pass below.
 
 | Page | File | Notes |
 | --- | --- | --- |
-| `/` | `src/index.njk` | hero → about → menus → carousel → reserve → visit → [reviews] → newsletter → contact |
+| `/` | `src/index.njk` | hero → about → menus → wall → reserve → [visit] → [faq] → [reviews] → newsletter → contact |
 | `/menus/` | `src/menus.njk` | Ordering iframe when `client.id` is set; menu cards when it isn't |
 | `/events/`, `/employment/` | `src/events.njk`, `src/employment.njk` | Opt-in (`theme.components.*`); each carries an 88restaurants form |
 | `/gallery/` | `src/gallery.njk` | Photo grid + lightbox |
@@ -87,8 +88,8 @@ slug in `eleventyComputed.js`) and a `client.nav` entry.
 ### Behavior
 
 `src/assets/js/` holds the header (scroll state + animated mobile slide-over),
-carousel, gallery lightbox and scroll-reveal. Sections opt into entrance
-animation with `data-reveal="up"`; `theme.style.animations` tunes it, or
+hero (pills, one timer), the opt-in carousel, gallery lightbox and scroll-reveal. Sections opt into entrance
+animation with `data-reveal="up"` (photo tiles also set `data-reveal-early`, which starts the fade 15% of the screen before the tile enters, so a tall tile near the fold never leaves a blank band); `theme.style.animations` tunes it, or
 `reveal: false` turns it off site-wide. Reduced-motion is respected throughout.
 
 Everything from 88restaurants — the contact, sign-up, party and job forms, the
@@ -197,7 +198,7 @@ npm run serve      # http://localhost:8080, live reload
 1. **Content** — fill in `src/_data/client.js`: name, `businessType`, contact,
    hours, `nav`, `ctas`, `seo` entries per page, `heroImages` (each slide can
    carry a `portrait` crop served to phones via `<picture>`), gallery and
-   carousel photos, `menuCards`, and the platform links under `urls`.
+   the nine `homeWall` photos, `menuCards`, and the platform links under `urls`.
 2. **Style** — set `src/_data/theme.js`: the 50–950 `primary`/`secondary`
    scales plus an optional `accent` scale (the interaction colour — the filled
    CTAs and their hovers read it, and it falls back to `primary` when unset, so
@@ -218,8 +219,10 @@ npm run serve      # http://localhost:8080, live reload
 6. **Check and ship** — `npm run build`, run the pre-deploy checklist, then
    `./deploy.sh preview`.
 
-Working in Claude Code? `CLAUDE.md` carries the conventions — read it before
-changing components.
+Working in Claude Code? The shared conventions are in the owner's
+`~/.claude/context/client-site.md` (injected by a SessionStart hook);
+`CLAUDE.md` carries the template repo's own rules. Read both before changing
+components.
 
 ## Commands
 
@@ -256,7 +259,7 @@ changing components.
 │   ├── legacy-redirects.njk    # One stub per legacyRedirects.js entry
 │   └── assets/
 │       ├── images/             # 📷 The client's photos
-│       ├── js/                 # Header, carousel, gallery, scroll-reveal
+│       ├── js/                 # Header, hero, carousel, gallery, scroll-reveal
 │       ├── sass/styles.scss    # 🎨 EDIT THIS (managed fences mark plumbing rules)
 │       └── css/                # ⚠️ AUTO-GENERATED from the SASS
 ├── tailwind.config.js          # ⚠️ Maps Tailwind onto theme.js variables
@@ -342,7 +345,7 @@ Google Maps URL (the full address-bar URL containing `!1s0x…:0x…`) and the
 next `npm run build` scrapes and renders reviews straight into the HTML — no
 client-side fetch, indexable text. The full review history lives in a
 committed `reviews-cache.json` at the repo root, so builds only fetch what's
-new. Site-side conventions are in `CLAUDE.md`; the package README and its
+new. Site-side conventions are in `~/.claude/context/client-site.md`; the package README and its
 `examples/eleventy/INTEGRATION.md` are the authority on the system itself.
 
 Reviews refresh **on the server**, not from laptops: a monthly cron rebuilds
@@ -430,7 +433,8 @@ If this summary and restaurant-template's `server/README.md` ever disagree,
 
 ## Also here
 
-- `CLAUDE.md` — conventions for working in this repo with Claude Code.
+- `CLAUDE.md` — the template repo's own rules for Claude Code (tests, ownership,
+  tools); `CLAUDE.site.md` is the stub `new-site.sh` writes as a site's `CLAUDE.md`.
 - `forms.md` — the 88restaurants script: forms, widget, popups, order footer;
   setting up a new site and converting one off the old iframes.
 - `menus.md` — menus on 88's `menu.<domain>` pages instead of the `/menus/`

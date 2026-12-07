@@ -48,8 +48,9 @@
       <div class="mx-auto max-w-2xl text-center xl:mx-0 xl:max-w-xl xl:text-left" data-reveal="up">
         {% if client.about.eyebrow %}<p class="eyebrow">{{ client.about.eyebrow }}</p>{% endif %}
         <h2 class="section-title !mt-0 xl:after:mx-0">{{ client.about_title }}</h2>
-        <p class="mt-6 text-pretty text-lg/8 text-gray-700">{{ client.about_desc_one }}</p>
-        <div class="mt-5 space-y-5 text-pretty text-lg/8 text-gray-600">
+        {#- One size and colour for the whole copy, set once on the wrapper. -#}
+        <div class="about-copy mt-6 space-y-5 text-pretty text-lg/8 text-gray-700">
+          <p>{{ client.about_desc_one }}</p>
           <p>{{ client.about_desc_two }}</p>
           <p>{{ client.about_desc_three }}</p>
         </div>

@@ -24,11 +24,20 @@ Email: {{ client.email | safe }}
 {% if client.hours.schedule.length -%}
 ## Hours
 {% for row in client.hours.schedule -%}
-{{ row.day | safe }}: {% if row.lunch and row.dinner %}Lunch {{ row.lunch | safe }}, Dinner {{ row.dinner | safe }}{% else %}{{ (row.lunch or row.dinner) | safe }}{% endif %}
+{#- A row carries its clock as lunch/dinner, or as one `time` (mazzaros) or
+    `hours` (nikos) string; `note` is the day's programme, or "Closed" on a
+    row with no clock. -#}
+{%- set clock = ('Lunch ' + row.lunch + ', Dinner ' + row.dinner) if (row.lunch and row.dinner) else (row.lunch or row.dinner or row.time or row.hours) -%}
+{{ row.day | safe }}: {% if clock and row.note %}{{ clock | safe }} ({{ row.note | safe }}){% else %}{{ (clock or row.note) | safe }}{% endif %}
 
 {% endfor %}
+{%- if client.hours.closures.length %}
+{{ client.hours.closuresLabel or 'Closed' }}: {% for c in client.hours.closures %}{{ c.when | safe }}{% if c.label %} ({{ c.label | safe }}){% endif %}{% if not loop.last %}; {% endif %}{% endfor %}
+
+{% endif %}
 {% endif -%}
-{% if client.id and client.urls.reserve -%}
+{#- Gated on acceptsReservations like the reserve band and ReserveAction: the 88 booking page answers for any id, which is not proof the business takes bookings. -#}
+{% if client.id and client.acceptsReservations and client.urls.reserve -%}
 ## Reservations
 - [Book a table]({{ client.urls.reserve | safe }})
 

@@ -50,9 +50,21 @@ export function createLightbox({ root, image, closeBtn, prevBtn, nextBtn, counte
 
   const isOpen = () => dialog.open;
 
+  // A swapped `src` keeps painting the previous bitmap until the new file has
+  // downloaded and decoded, so a viewer reopened on another photo (or stepped
+  // with the arrows) flashed the old one under the new counter. Hide the image
+  // until the new request settles; `error` reveals too, so a dead URL shows the
+  // browser's broken-image state instead of staying blank. The browser aborts
+  // a superseded request without firing its events, so a slow earlier photo
+  // can never reveal the one that replaced it.
+  const reveal = () => { image.style.visibility = ''; };
+  image.addEventListener('load', reveal);
+  image.addEventListener('error', reveal);
+
   function render() {
     const item = items[index];
     if (!item) return;
+    image.style.visibility = 'hidden';
     image.src = item.src;
     // No visible caption — alt carries the description for screen readers.
     image.alt = item.alt || '';

@@ -224,6 +224,21 @@
           {% endfor %}
         ]
         {%- endif %}
+        {#- Dated closures: schema.org's way to say "closed that day" is a
+            special spec whose opens and closes are both 00:00. The list is
+            already trimmed to closures that have not ended (lib/site.js). -#}
+        {%- if client.hours.closures.length %},"specialOpeningHoursSpecification": [
+          {% for c in client.hours.closures %}
+          {
+            "@type": "OpeningHoursSpecification",
+            "opens": "00:00",
+            "closes": "00:00",
+            "validFrom": {{ c.validFrom | dump | safe }},
+            "validThrough": {{ c.validThrough | dump | safe }}
+          }{% if not loop.last %},{% endif %}
+          {% endfor %}
+        ]
+        {%- endif %}
         },
         {
         "@type": "WebSite",

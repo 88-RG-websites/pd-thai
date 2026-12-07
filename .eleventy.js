@@ -97,11 +97,12 @@ module.exports = function (eleventyConfig) {
   const assetPath = `assets/[^"'()\\s?#>,]+\\.(?:css|js|png|jpe?g|webp|avif|gif|svg|ico|mp4|webm|woff2?|webmanifest)`;
   const assetUrl = new RegExp(`(["'(=,\\s])(${localPath}(${assetPath}))(?![?\\w])`, "gi");
   // The header 88's menu pages borrow (src/_88/header.njk) names the site's
-  // assets by absolute URL: version those in src=, href= and url() too, or the
-  // menu pages pair new header markup with a stale styles.css. Absolute URLs
+  // assets by absolute URL: version those in src=, href=, srcset= (every
+  // candidate) and url() too, or the menu pages pair new header markup with a
+  // stale styles.css. Absolute URLs
   // anywhere else (og:image, the JSON-LD images) keep a stable address.
   const absoluteAssetUrl = new RegExp(
-    `((?:src|href)=["']?|url\\(["']?)(${escapeRegExp(client.domain)}${localPath}(${assetPath}))(?![?\\w])`,
+    `((?:src|href|srcset)=["']?|url\\(["']?|,\\s*)(${escapeRegExp(client.domain)}${localPath}(${assetPath}))(?![?\\w])`,
     "gi"
   );
   const assetHashes = new Map();
@@ -153,6 +154,33 @@ module.exports = function (eleventyConfig) {
   // Passthrough copy for assets
   eleventyConfig.addPassthroughCopy("src/assets");
   eleventyConfig.addPassthroughCopy("dist/css/styles.css");
+
+  // 88 menu feed photos the menu draws (src/_data/menu.js): copy just those, from
+  // wherever `npm run menu:refresh` downloaded them. No menu-cache.json, no copy.
+  eleventyConfig.on("eleventy.after", ({ dir }) => {
+    const { PHOTO_PATH, imageDir } = require("./lib/site-menu.js");
+    const menu = require("./src/_data/menu.js").last; // set by the data cascade this build
+    if (!menu) return;
+    const outDir = path.join(dir.output, PHOTO_PATH);
+    fs.mkdirSync(outDir, { recursive: true });
+    for (const section of menu.sections) {
+      for (const item of section.items) {
+        if (!item.image || !item.image.startsWith(PHOTO_PATH)) continue;
+        const name = item.image.slice(PHOTO_PATH.length);
+        const to = path.join(outDir, name);
+        // files are named by digest: an existing one is already the right bytes
+        if (!fs.existsSync(to)) fs.copyFileSync(path.join(imageDir(), name), to);
+      }
+    }
+  });
+
+  // src/88-demo.json: a preview-only copy of the site (a prospect demo), never
+  // part of a production build (site-menu.md).
+  eleventyConfig.on("eleventy.after", ({ dir }) => {
+    const from = path.join(__dirname, "src", "88-demo.json");
+    if (pathPrefix === "/" || !fs.existsSync(from)) return;
+    fs.copyFileSync(from, path.join(dir.output, "88-demo.json"));
+  });
 
   return {
     dir: {

@@ -12,10 +12,10 @@ solidHeader: true
 
    Not `viewportPage`: the embed is 650px of form, not a full-height menu,
    and the page has copy above it that the reader needs. No hero, so
-   `solidHeader` starts the bar tinted and the wrapper pads past it. #}
+   `solidHeader` starts the bar tinted and the section (`section-first`) pads
+   past it. #}
 {% block content %}
-<div class="pt-[var(--header-height)]">
-  <section id="employment" class="section bg-secondary-50">
+<section id="employment" class="section section-first bg-secondary-50">
     <div class="container-site">
       <div class="section-head" data-reveal="up">
         {% if client.employment.eyebrow %}<p class="eyebrow">{{ client.employment.eyebrow }}</p>{% endif %}
@@ -28,7 +28,7 @@ solidHeader: true
            typing. h-full + a column flex so this card matches the form card
            beside it at lg; the tagline takes mt-auto and falls to the bottom
            so it reads as a sign-off rather than a fourth bullet. #}
-        <div class="lg:col-span-5">
+        <div class="lg:col-span-4 xl:col-span-5">
           <div class="ground-ink flex h-full flex-col rounded-card bg-secondary-700 p-7 sm:p-9">
             {% if client.employment.pitch %}<p class="font-display text-2xl font-semibold leading-snug text-white">{{ client.employment.pitch }}</p>{% endif %}
             {% if client.employment.points.length %}
@@ -48,11 +48,12 @@ solidHeader: true
         </div>
 
         {# The application form paints its own card (background, corners,
-           padding) from the restaurant's Forms settings, so no wrapper. Seven
-           of twelve columns is ~650px at lg, above the 575px at which the
-           form pairs its fields. #}
-        <div class="lg:col-span-7">
-          <div data-88-form="{{ client.forms.employment }}"></div>
+           padding) from the restaurant's Forms settings; the site frames the
+           slot with a border only (.embed-frame), never padding or a ground. Eight
+           of twelve columns at 1024 (~615px) and seven from xl (~680px at 1280),
+           above the 575px at which the form pairs its fields. #}
+        <div class="lg:col-span-8 xl:col-span-7">
+          <div class="embed-frame overflow-clip"><div data-88-form="{{ client.forms.employment }}"></div></div>
           {% if client.employment.emailNote and client.email %}
           <p class="mt-4 text-sm text-gray-500">
             {{ client.employment.emailNote }}
@@ -63,5 +64,4 @@ solidHeader: true
       </div>
     </div>
   </section>
-</div>
 {% endblock %}

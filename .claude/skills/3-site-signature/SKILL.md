@@ -24,18 +24,21 @@ grounds.
 1. **Read what the siblings spent.** Each sibling client repo's
    `design-notes.md` (and its `src/index.njk` order). Client repos sit beside
    the template on disk; older ones may be under `~/Software`. Only the notes,
-   not the repos.
+   not the repos. Note each sibling's "Menu page" picks too.
 2. **Pick the variant tuple** (signature.md, "The first layer is a tuple"):
-   `components.about/menus/contact/homeWall`, the opt-in bands, `style.seam`,
-   `style.titleRule`, the motion preset. It must differ from every sibling on
+   `components.about/menus/contact/homeWall`, `about.layout`,
+   `style.galleryLayout`, the opt-in bands, `style.seam`, `style.titleRule`,
+   the motion preset. It must differ from every sibling on
    at least three shape-changing slots (`homeWall` is one: pick the wall no
    sibling has, or theme the tiles). Fill any `client.js` keys the chosen
    variants read.
 3. **Two to four departures** from the four axes: internal composition,
    ground and value, texture, one signature element. Each encodes something
-   true about this client.
+   true about this client. A departure never adds a standalone video or reel
+   band (a film is the hero's, `client.heroVideo`).
 4. **Re-derive the grounds** after any change: no two neighbours share one,
-   and check what is inside the neighbours first.
+   and check what is inside the neighbours first. The FAQ stays the last
+   section before the footer.
 5. **Polish list.** Every one of these was a client round-trip; do them
    unprompted:
    - `hero_eyebrow` (if any) is white.
@@ -44,7 +47,7 @@ grounds.
      `btn-accent` beside an outlined twin with `border-transparent`.
    - One left edge per column: heading, body and buttons on one vertical.
    - Check 1024–1279: a two-column row inside a split band needs the column
-     measured there, not assumed from 1440.
+     measured there, not assumed from 1440 (the widths: 375, 768, 1024, 1280, 1440).
    - Two adjacent seams: the second enters at the x where the first exits.
    - Motion is one family: reveal, hero entrance and title rule share an ease
      and a tempo. Name the preset (quiet / composed / lively).
@@ -61,9 +64,27 @@ grounds.
 
      The 2026-11-18 lone-star-riverboat revamp is the reference build: its
      `site/tour-board.njk`, `boats-grid.njk` and `photo-wall.njk`.
-6. **Write `design-notes.md`** at the repo root: tuple first, then direction,
-   departures (what and why), and what was left stock on purpose.
-7. `npm run build` passes.
+6. **Pick the menu page settings** (own-menu sites, those with a `menu-cache.json`).
+   The board is a component: uncomment the `menuBoard` block in `client.js`
+   and set one value per axis (`site-menu.md`, "The menuBoard settings"):
+   masthead, the groups (4-6, mapped from the printed menu to 88 section
+   names), row style, ground, columns, photo strips (from the site's graded
+   gallery photos) and the end band. Pick so the page differs from every
+   sibling on at least two axes: write the picks into `client.js`, then run
+   `npm run menu:siblings` (it compares your `menuBoard` with every sibling
+   repo's on the six axes and exits 1 when one is too close; change picks
+   until it passes). Then build and read the `[menu]` warnings. Judge the
+   result by eye at 375 and 1440 next to a sibling's board: it must look at
+   least as finished as counter-culture's, not just differ.
+   Design by hand only the masthead, and only when no built-in one fits
+   (`masthead: 'custom'` + `src/_includes/site/menu-masthead.njk`); anything
+   else the settings cannot express is a template change, not a site fork.
+   Put add-ons and choices in 88 section notes. Leaving `menuBoard` unset
+   ships the stock board, which is never acceptable on a new build.
+7. **Write `design-notes.md`** at the repo root: tuple first, then direction,
+   departures (what and why), the "Menu page" picks (the `menuBoard` values, one per axis), and what
+   was left stock on purpose.
+8. `npm run build` passes.
 
 ## Invariants
 

@@ -8,13 +8,11 @@ solidHeader: true
    `theme.components.events` and `client.id` are both set, so a build that
    doesn't want the page never writes one.
 
-   No hero, so `solidHeader` starts the bar tinted and the wrapper pads past
-   it. The opening section carries the page's only h1. #}
+   No hero, so `solidHeader` starts the bar tinted and the opening section
+   (`section-first`) pads past it. It carries the page's only h1. #}
 {% set eventsHeadingTag = "h1" %}
 
 {% block content %}
-<div class="pt-[var(--header-height)]">
-  {% include "components/events.njk" %}
-  {% include "components/events-inquiry.njk" %}
-</div>
+{% include "components/events.njk" %}
+{% include "components/events-inquiry.njk" %}
 {% endblock %}

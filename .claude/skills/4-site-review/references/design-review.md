@@ -108,7 +108,12 @@ Screenshot each of these viewports, full-page, in the built-in browser:
 | --- | --- |
 | Mobile | 375 × 812 |
 | Tablet | 768 × 1024 |
+| Laptop (small) | 1024 × 768 (custom `resize_window`) |
+| Laptop | 1280 × 800 (custom `resize_window`) |
 | Desktop | 1440 × 900 |
+
+The header and every two-column band break first at 1024 and 1280, which is why
+neither is skipped.
 
 Screenshot `/` plus **every page in `client.nav`** (menus, services, any
 extra pages you created). Read every screenshot before critiquing.
@@ -121,10 +126,18 @@ once on a case that must fail (or read the number it is compared to) before
 trusting an all-clear.
 
 - **Header height table.** After any change to the bar (a link, a CTA, a
-  logo), measure the bar against `--header-height` at 375, 1024, 1280, 1400
+  logo), measure the bar against `--header-height` at 375, 768, 1024, 1280
   and 1440, and put the five rows in the report. The bar is fixed height, so
-  every row must match; a wide wordmark or a fifth nav link fails first at
+  every row must match (the big hero logo is a transform scale, so it never
+  changes the bar); a wide wordmark or a fifth nav link fails first at
   1024–1280.
+- **Nav link group centred, logo shrinks.** At 1024, 1280 and 1440, scrolled and
+  unscrolled, the centre of the link group's box equals the viewport centre
+  (±2px) and nothing overflows. Control: read the number on a page whose
+  group is off-centre, or compare the left and right gaps. Scrolling must
+  shrink the logo to the bar size (`getBoundingClientRect().height` before and
+  after `scrollTo`). Open each dropdown (click and keyboard): the panel stays
+  in the viewport, Escape closes it, and the mobile menu accordion opens.
 
   ```js
   const probe = document.createElement('div');
@@ -163,20 +176,45 @@ trusting an all-clear.
 - **Motion** (reduced motion on, visible pane only): the hero still
   cross-fades and the pills still fill; the drift and reveal slides do not
   move. In a hidden pane this whole line is UNMET.
-- **Wall button.** On `/` at 375, 768, 1024 and 1440 the floating
-  "see the gallery" button must cover no face, no lone dish and no lettering
-  on tile 9; read the tile under it from a viewport screenshot. The wall must
-  close flush with no holes (`.hwall-grid` children fill every area).
+- **Wall button.** On `/` at 375, 768, 1024, 1280 and 1440 the "View the full
+  gallery" button sits in `.hwall-foot`, floating over the bottom of the wall and not inside the grid,
+  its centre within 2px of the viewport centre. Equal padding above and below
+  the wall. The wall closes flush with no holes (`.hwall-grid` children fill
+  every area).
+- **About, footer, reviews, FAQ.** The `.about-copy` paragraphs share one
+  computed `font-size` and `color`. Every footer social link holds an `<svg>`
+  and the footer columns are balanced at `lg`. Every rendered review is "Rated
+  5 out of 5". `#faq` is the last `<section>` before the footer. `site-check
+  --strict` asserts all four.
+- **Embed frames match the radius.** The widget, contact, newsletter, events
+  and employment slots carry `embed-frame`: its border radius equals
+  `rounded-card` (0 on a square theme), with no extra padding or background.
+  Each form slot is still at least 576px wide at `lg`.
+- **Hero film.** With `client.heroVideo` set: it loads only after first paint
+  (`preload="none"`), is absent under reduced motion, the Skip button and
+  Escape/`ended` fade it out and restart the slideshow at photo 1, and the
+  pills wait. Copy sits bottom-left (`heroText`) clear of pills and Skip at
+  every width. No separate reel section exists.
+- **Catering modal.** With `forms.catering` set, the button opens a `<dialog>`
+  whose form has mounted and laid out; Escape, the backdrop and the close
+  button close it and focus returns to the button.
+- **Gallery layout.** `/gallery/` follows `style.galleryLayout`; asymmetric
+  tiles fill with no holes, crops keep the subject (`focus`), and no two
+  neighbours share a `kind`.
+- **Photo refinement.** Every used photo in `BUILD.md`'s photo map that was
+  triaged `fix` is marked refined (Critical if not).
 - **Contact columns end flush.** At 1024 and 1440 the bottoms of the form
   column and the reach-us column match (`getBoundingClientRect().bottom`); a
   shorter reach-us card takes the `client.contact.promo` photo tile.
-- **Gallery rows.** At 768 and up `/gallery/` rows fill edge to edge with no
-  one-tile first row; the last row sits centred near row height.
+- **Gallery rows** (`galleryLayout: 'rows'` only). At 768 and up `/gallery/`
+  rows fill edge to edge with no one-tile first row; the last row sits centred
+  near row height.
 
 ## Critique checklist
 
 **Critical (must fix before deploy)**
 - Horizontal overflow at 375px (any sideways scroll)
+- A used photo that triaged `fix` and is not refined (`BUILD.md` photo map)
 - Hero text illegible over its photo. Fix it by **swapping the slide, tightening
   the crop, or deepening the text shadow** — never by adding a scrim or filter
   across the hero frame (a corner shade pool behind the copy is the one approved
@@ -253,17 +291,19 @@ trusting an all-clear.
     The frame equals the tile gap on all four sides, including under the fixed
     header and above the footer. No heading or intro copy on the page (keep an
     `sr-only` h1). Probe the gap at each side and count the cells against
-    columns × rows at 375, 768 and 1440.
-  - **Reviews are Google's.** Use the `google-reviews` skill: rating summary,
-    star row, "Read them on Google", six cards and "View more". Never a
-    hand-written quote rail.
+    columns × rows at 375, 768, 1024, 1280 and 1440.
+  - **Reviews are Google's, 5-star only.** Use the `google-reviews` skill
+    (`min_rating: 5`): rating summary, star row, "Read them on Google", six
+    cards and "View more". Never a hand-written quote rail, and never a review
+    under 5 stars; with fewer than three 5-star text reviews the section stays off.
   - **No blank space beside short content.** On a detail page with short copy,
     the photos go beside the sticky facts card, not in a row underneath. Side-by-side
     menus stack in flex columns, not grid rows that leave a gap. An empty slot
     under a contact column gets a promo photo card that links to another page.
     Measure the column bottoms.
-  - **Form iframes sit bare.** No card, border or second heading around an
-    88 or RG form, because it brings its own title and ground. Set the frame
+  - **Form iframes sit bare.** No card, padding, background or second heading
+    around an 88 or RG form, because it brings its own title and ground. The
+    only site chrome is `embed-frame`: a 1px border and the theme radius. Set the frame
     height to the measured form height at each breakpoint, so it never scrolls
     inside itself on desktop or phone.
   - **Small legacy photos get remade in the first pass.** Anything under about

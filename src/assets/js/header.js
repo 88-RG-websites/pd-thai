@@ -32,6 +32,13 @@ export function initHeader() {
     if (!mobileMenuDialog || mobileMenuDialog.open) return;
     clearTimeout(exitTimer);
     mobileMenuDialog.showModal();
+    // showModal() would focus a link inside the panel, which sits off-screen
+    // while the panel starts at translateX(100%); focusing it scrolls the
+    // dialog sideways and the panel lands out of place. Focus the panel itself
+    // without scrolling instead. This needs tabindex="-1" on the panel (the
+    // kit's mobile-menu.njk); on a panel without one focus() does nothing and
+    // the menu opens as it always did.
+    if (panel) panel.focus({ preventScroll: true });
     if (openButton) openButton.setAttribute('aria-expanded', 'true');
     // showModal() renders the dialog in this same tick, so adding .is-open
     // without a reflow transitions from nothing and the panel appears already
@@ -104,6 +111,9 @@ export function initHeader() {
     // Whatever closed it (including a native path this file didn't drive),
     // leave no stale open state behind.
     mobileMenuDialog.addEventListener('close', () => {
+      // A close event from an earlier showModal() can land after the menu was
+      // opened again; resetting then would shut the panel on a live dialog.
+      if (mobileMenuDialog.open) return;
       mobileMenuDialog.classList.remove('is-open');
       if (openButton) openButton.setAttribute('aria-expanded', 'false');
       clearTimeout(exitTimer);

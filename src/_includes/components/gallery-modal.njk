@@ -1,0 +1,30 @@
+{# The lightbox, shared by the /gallery/ page (gallery.njk) and the homepage
+   wall (photos.njk); assets/js/gallery.js drives it off whichever
+   #gallery-grid the page carries. Include it once per page. #}
+{# The modal sits outside the section so the section's stacking context can't
+   trap it under the fixed header. #}
+<div id="gallery-modal" role="dialog" aria-modal="true" aria-label="Image viewer" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+  <button id="modal-close" type="button" class="fixed right-4 top-4 z-50 flex size-11 items-center justify-center rounded-full bg-black/60 text-white shadow-lg transition-colors hover:bg-black/80" aria-label="Close gallery">
+    <svg class="size-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+  </button>
+
+  {# Arrows never sit on the photo: the image area reserves a bottom strip on
+     phones (pb-20) and side gutters from sm up (sm:px-20), and the buttons
+     live in that reserved space — thumb-reachable pair on mobile, centered
+     side arrows on desktop. The counter sits between / under them. #}
+  <div class="relative flex h-full max-h-full w-full max-w-5xl items-center justify-center">
+    <button id="modal-prev" type="button" class="absolute bottom-1 left-1/2 z-10 flex size-12 -translate-x-[calc(100%+40px)] items-center justify-center rounded-full bg-white/10 text-white ring-1 ring-white/25 backdrop-blur-sm transition-colors hover:bg-white/25 sm:bottom-auto sm:left-0 sm:top-1/2 sm:-translate-y-1/2 sm:translate-x-0" aria-label="Previous image">
+      <svg class="size-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" /></svg>
+    </button>
+
+    <button id="modal-next" type="button" class="absolute bottom-1 left-1/2 z-10 flex size-12 translate-x-[40px] items-center justify-center rounded-full bg-white/10 text-white ring-1 ring-white/25 backdrop-blur-sm transition-colors hover:bg-white/25 sm:bottom-auto sm:left-auto sm:right-0 sm:top-1/2 sm:-translate-y-1/2 sm:translate-x-0" aria-label="Next image">
+      <svg class="size-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
+    </button>
+
+    <p id="modal-counter" class="absolute bottom-[17px] left-1/2 z-10 -translate-x-1/2 text-[13px] font-medium tabular-nums text-white/80 sm:bottom-2.5" aria-hidden="true"></p>
+
+    <div class="flex h-full w-full items-center justify-center pb-20 pt-2 sm:px-20 sm:pb-12">
+      <img id="modal-image" class="max-h-full max-w-full rounded-img object-contain shadow-2xl" alt="">
+    </div>
+  </div>
+</div>

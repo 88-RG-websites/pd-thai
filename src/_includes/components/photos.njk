@@ -1,0 +1,49 @@
+{# The homepage photo wall, in the carousel's old slot between the menus and
+   the reservation band (theme.components.homeWall: 'mosaic' | 'strip' |
+   'bento'). A full mosaic: no visible heading (sr-only h2), no fade. The
+   "View the full gallery" button floats over the bottom of the wall, centred
+   (.hwall-foot), with no band of its own.
+
+   The section pads one tile gap on all four sides (.wall-section in
+   styles.scss), top and bottom equal to the sides.
+   The ground is the gallery's (theme.style.galleryTone): never white, because
+   the menus above it are secondary-50.
+
+   Tiles come from client.homeWall (nine entries, curated) or, when that is
+   empty, the first nine of client.galleryImages. They are placed by position
+   in one grid-template-areas map per width (.hwall--* in styles.scss): tile 1
+   is the feature, tile 9 is the wide strip along the bottom, and tile 8 drops
+   out below 640px. The button is outside the grid, so no tile has to stay
+   plain for it and the lightbox (gallery.js keys on `#gallery-grid figure img`)
+   never claims it. Each tile reveals on its own beat. Paths: the thumb and
+   full sources are plain src/srcset (the build prefixes them);
+   data-full-image is invisible to the build, so it carries `| url`. #}
+{%- from "macros/gallery.njk" import galleryGroundClass, photoTile %}
+{#- A curated list missing a photo (an index past the end of galleryImages)
+    would leave a hole in the map, so the wall then takes the first nine
+    photos instead. -#}
+{%- set curated = (client.homeWall or []) | select("truthy") | selectattr("thumb") | list %}
+{%- set wallTiles = curated if curated.length >= 9 else (client.galleryImages | select("truthy") | selectattr("thumb") | batch(9) | first) %}
+{%- if theme.components.homeWall and wallTiles and wallTiles.length %}
+<section id="photos" class="wall-section {{ galleryGroundClass(theme.style.galleryTone) | trim }}">
+  <h2 class="sr-only">{{ client.gallery.title or ("Explore " + client.name) }}</h2>
+  <div class="hwall hwall--{{ theme.components.homeWall }}">
+    <div class="hwall-grid" id="gallery-grid">
+      {%- for tile in wallTiles %}
+      {%- if loop.index0 < 9 and tile and tile.thumb %}
+      <figure class="hwall-tile" data-reveal="up" data-reveal-early data-reveal-delay="{{ (loop.index0 % 4) + 1 }}">
+        {{ photoTile(tile,
+          ('(min-width: 1024px) 40vw, (min-width: 640px) 66vw, 100vw' if loop.first else '(min-width: 1024px) 20vw, (min-width: 640px) 33vw, 50vw'),
+          focus=true) }}
+      </figure>
+      {%- endif %}
+      {%- endfor %}
+    </div>
+    {#- The button floats over the bottom of the wall, centred, so its middle is the
+        viewport's at every width. A link, not a figure. -#}
+    <div class="hwall-foot">
+      <a href="/gallery/" class="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-btn border border-transparent btn-accent px-6 py-3 text-sm font-semibold uppercase tracking-[0.12em]">{{ client.gallery.ctaLabel or "View the full gallery" }}</a>
+    </div>
+  </div>
+</section>
+{%- endif %}

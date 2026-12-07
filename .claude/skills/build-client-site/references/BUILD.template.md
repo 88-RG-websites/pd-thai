@@ -41,12 +41,15 @@ Preview: https://preview.88restaurants.com/<site_name>/
 <!-- The template ships the kit as defaults. Tick each, or write why not. -->
 - [ ] Defaults kept: `heroBar` off (address, grouped hours, phone and socials live in the About card), `carousel` off, `visit` off, `homeWall` wall chosen (`mosaic` / `strip` / `bento`) and different from siblings
 - [ ] `scripts/optimize-gallery.sh` run; `src/_data/galleryDims.json` and the `gN-r.webp` tiles committed
-- [ ] `client.homeWall` curated (9); the tile under the floating button (9) is plain, never a face, a lone dish or lettering
-- [ ] Every `heroImages[]` entry has `width`, `height`, `alt` and `focus`; `heroDelay` left at 5000 unless there is a reason
+- [ ] `client.homeWall` curated (9, tile order); the gallery button is `hwall-foot`, floating over the bottom of the wall, centred at every width
+- [ ] Every `heroImages[]` entry has `width`, `height`, `alt` and `focus`; `heroDelay` left at 5000 unless there is a reason; a hero film is `client.heroVideo` (never a separate reel section) with `heroText` set
+- [ ] Every `galleryImages[]` entry has `kind` and `focus`; About `layout` and `theme.style.galleryLayout` picked against siblings
+- [ ] Reviews `min_rating: 5` (or off: fewer than three 5-star text reviews); FAQ is the last section before the footer
+- [ ] Every photo triaged and every `fix` refined (photo map above)
 - [ ] `hours.groups` read correctly on the About card, footer and contact (typed `hours.groups` only if the derived labels are wrong)
-- [ ] Logo fits the fixed-height bar (`--header-height − 4px`); header-height table clean at 375/1024/1280/1400/1440
+- [ ] Logo fits the fixed-height bar (`--header-height − 4px`; the oversized hero logo shrinks on scroll); header-height table clean at 375/768/1024/1280/1440, link group centred scrolled and not
 - [ ] Ground sequence re-derived after any reorder (`template-map.md`); `galleryTone` set if the wall touches the footer
-- [ ] Review run in the built-in browser, never Playwright: x-scroll sweep (320–1920 incl. 640–1100), orphans, 320x568 reveal sweep, wall button, contact columns flush
+- [ ] Review run in the built-in browser, never Playwright, every page at 375/768/1024/1280/1440: x-scroll sweep (320–1920 incl. 640–1100), orphans, 320x568 reveal sweep, wall button, contact columns flush, About one font, social icons, embed frames; `site-check --strict` clean
 
 ## Port upstream
 
@@ -55,6 +58,18 @@ Preview: https://preview.88restaurants.com/<site_name>/
 ## Photo retouch
 
 <!-- graded / left alone / auto-reverted and why, or "skipped: no ImageMagick" -->
+
+### Photo map
+
+<!-- One row per USED photo. Refinement is required: every triage `fix` (low-res, soft, dark, cast, noisy) goes through client-media / restaurant-photos / retouch-photos before use; 4-site-review fails a used `fix` photo that is not marked refined. -->
+
+| File | kind | focus | Triage | Refined |
+| --- | --- | --- | --- | --- |
+| gallery-1.webp | food | 50% 40% | use | none needed |
+
+## 88 admin style values (proposed, not written)
+
+<!-- Written by 2-site-build, applied only after the owner's yes in chat. Forms + widget "More options": Button corners / Field corners = theme radius (Sharp preset for square sites), Borders colour, Font "Match my site". Order footer: Font ("Match my site", or Google font = the display face), Look › Corners. -->
 
 ## Log
 

@@ -13,6 +13,15 @@ ranges on a day with lunch and dinner) and the client-configurable URLs
 (`order`/`reserve`/`menusFrame`), and call `menuLink(slug, scheduleId)` for
 any menu href in `nav`, `menuCards` or elsewhere.
 
+## Call is never a main button (owner 2026-12-04)
+
+`callButtons: false` (template default; keep it) removes every Call button: hero, nav, menu-board
+masthead and end band, events, and any `ctas` entry whose href is `tel:`. Never write copy such as
+"Call to Order" as a button or band CTA; Order and Reserve are the buttons. Where calling makes sense
+(Contact/Visit, catering, events, footer) the phone is a text link: use `client.phoneHref`
+(normalized, e.g. `tel:+17198364468`) and style it like the Contact page's phone. An older site that
+leaves `callButtons` unset keeps its buttons until it opts in.
+
 ## Copy
 
 - **Rewrite from facts, never paste.** Copy comes from `extraction.json`
@@ -58,7 +67,8 @@ any menu href in `nav`, `menuCards` or elsewhere.
 - **Pages follow the content.** If the business has real content beyond the
   homepage (services, story, private dining), add a page: a `.njk` in `src/`
   extending the base layout, a `client.seo.<slug>` entry and a `client.nav`
-  entry. Don't invent pages with nothing to say.
+  entry (grouped under a `children` dropdown when the nav is crowded). Don't
+  invent pages with nothing to say.
 - **Never build a page out of menu content.** Food, drink, wine, specials and
   catering menus are all served by the ordering iframe on `/menus/`, and a
   hand-typed page is a second source of truth that goes stale at the next
@@ -103,10 +113,14 @@ any menu href in `nav`, `menuCards` or elsewhere.
 - Form slugs (`client.forms`) come from the client's admin and can't be
   scraped: leave the placeholders; "confirm the four form slugs" is already in
   Follow-ups.
-- A form paints its own card, so add no wrapper. What the site owns is the
-  **slot width**: the form pairs fields two per row only above 575px of its own
-  width, so a slot under 576px at `lg` ships a phone layout on a desktop.
-  `forms.md` has the table.
+- A form paints its own card, so add no padding or background. The site frames
+  the slot with `embed-frame` (a 1px border and the theme radius, so a square
+  theme is square) and owns the **slot width**: the form pairs fields two per
+  row only above 575px of its own width, so a slot under 576px at `lg` ships a
+  phone layout on a desktop. `forms.md` has the table.
+- `forms.catering` (a form slug, default `''`) makes the catering band's
+  button open that form in a site dialog. Set it when the client has a
+  catering inquiry form.
 - **Menu schedule names and descriptions** live in the 88 admin, not this
   repo (`menus.md`, "Naming and describing schedules"): name them for the meal
   (Lunch, Dinner), never Day/Night, and give an image- or PDF-only schedule a

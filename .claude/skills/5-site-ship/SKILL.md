@@ -15,7 +15,10 @@ First read `.claude/skills/build-client-site/references/handoff.md` and do its
 
 ## Deploy
 
+Run `site-check --strict` on the preview build first and fix every ERROR:
+
 ```bash
+npm run build:preview && node ~/.claude/skills/site-check/check.js dist --prefix <site_name> --strict
 ./deploy.sh preview
 ```
 

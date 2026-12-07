@@ -245,6 +245,9 @@ condensed display face over pill buttons and a soft shadow reads confused.
   `components.heroBar` is on, and **it is off by default**: the v2 sites each
   dropped it (the owner rejected it outright), and the address, grouped hours,
   phone and socials sit in the About card instead. Leave it off.
+- `style.galleryLayout` — `'asymmetric'` (default: a grid whose spans follow
+  each photo's shape, a feature tile every ~7th, cropped on `focus`) or
+  `'rows'` (justified rows). A shape-changing slot for `3-site-signature`.
 - `style.titleRule` — `'none'` or `'bar'`, a short rule under **every**
   section title in the eyebrow's colour. All or nothing.
 - `style.seam` — `'none'` or `'brush'`, the curve that cuts a photograph in
@@ -272,9 +275,14 @@ condensed display face over pill buttons and a soft shadow reads confused.
   in order: the CTAs already print `short` labels below `xl` (set
   `client.ctas[].short`), trim the file's empty margin so the mark is the
   height of its ink, then drop a nav link (the footer still carries it). The
-  template has no other relief: it is a measurement, not a token. Do not shrink the
-  bar or let the logo grow past it. Measure 1024/1280/1400/1440 whenever the
-  logo, nav or CTAs change (`4-site-review`, the header-height table).
+  template has no other relief: it is a measurement, not a token. The bar
+  never changes height. Over the hero the logo is drawn larger (a transform
+  scale, never a taller box) and eases to the bar size once `is-scrolled`; the
+  link group sits in the true centre of a `1fr auto 1fr` grid from lg, so its
+  centre is the viewport's centre scrolled and not, with a dropdown caret and
+  a ~4:1 wordmark. Measure 1024/1280/1440 (and 375/768) whenever the logo, nav
+  or CTAs change (`4-site-review`, the header-height table). Nav items with
+  `children` add a caret and a panel: the link group must still fit at 1024.
 - **Container widths.** `.container-site` is 96rem (body sections) and
   `.container-wide` 120rem (header, hero, footer), gutters `px-6 lg:px-10
   2xl:px-16`. They are the system; a section that needs its own width
@@ -301,8 +309,8 @@ sibling builds. The notes below are what that phase chooses from.
   for no wall. Photography is on the homepage as a full wall, not a carousel
   (`carousel` is off by default and loses to the wall when both are set). The
   variant is a shape-changing slot that `3-site-signature` picks against the
-  siblings; the wall needs nine photos in `client.homeWall`, tile 9 plain
-  (`1-site-setup`).
+  siblings; the wall needs nine photos in `client.homeWall` (`1-site-setup`);
+  the gallery button is a centred row under it, not a tile.
 - `components` — `galleryOnHome` (photos are already on `/gallery/`; turn this
   on only for a client with photography worth repeating), `visit` (off by
   default: the About card already prints address, hours and phone; turn it on

@@ -25,7 +25,7 @@ never credits it to the client.
 
   ```js
   { label: 'Catering', href: menuLink('catering', 2690) }
-  // false → /menus/#menu-2690        (CLAUDE.md, "Menu deep links")
+  // false → /menus/#menu-2690        (~/.claude/rules/eleventy-build.md, "Ordering-iframe deep links")
   // true  → https://menu.<domain>/catering
   ```
 
@@ -54,10 +54,85 @@ never credits it to the client.
   slide-over into a `popover` the hamburger opens without script. 88 caches it
   (and a miss) for ten minutes; without it the page draws a plain bar with the
   restaurant's name.
+- **A same-look port's header** (`theme.components.header: 'header_legacy'`)
+  is not the template header and its `styles.css` does not draw it, so
+  `header.njk` hands the rendered slot to `lib/legacy-header-fragment.js`
+  instead. The slot's contract, which every port's `header_legacy.njk`
+  already meets:
+  - **Stylesheets** are `<link rel="stylesheet">` to files under `src/` (read
+    at build time) or to fonts.googleapis.com, plus inline `<style>`. They are
+    inlined, with only the rules whose tags, classes, ids and attributes all
+    occur in the header markup kept, `url()`s made absolute, and unused
+    `@keyframes`/`@font-face` dropped. `html`/`:root` rules land on `:host` and
+    `body` rules on a `.frag-body` wrapper, keeping only what inherits plus the
+    background, so the page ground under a transparent strip of the bar matches
+    the site (the theme's `secondary-700` if the sheet sets none).
+  - **The bar may be `position: fixed`**: the wrapper is its containing block
+    and is `--header-height` tall (the slot's `/menus/` value), so 88's sticky
+    host is one bar high.
+  - **The phone menu** is the first `<button aria-controls="<list id>">`. On
+    the site its script puts `is-open` on that list, `aria-expanded="true"` on
+    the button and a `*-nav-open`/`*-menu-open` class on `<html>`/`<body>`;
+    here the button opens a manual popover and every rule written for those
+    three states also matches while it is open. A dim scrim under the bar
+    closes it. Escape does not (88 runs no script).
+  - **Dropdowns** are an `<a aria-haspopup>` toggle with its list as a later
+    sibling, `show` while open: here they open on hover or focus, and the
+    toggle loses its `href`.
+  - **Fonts**: Google Fonts become `@import`s, the theme's first, folded into one
+    css2 URL past 88's limit of three. Any other host (Font Awesome, Typekit)
+    is dropped with a build warning, since a shadow root cannot load its
+    `@font-face`: an icon font glyph in the header draws as nothing.
+  - **Size**: the build warns past 88's 64KB (the six ports are 13–18KB).
+  Other root state classes (`lightbox-open`) and scripts are dropped. A port
+  picks this up through the upgrade tool's 060 menu-wiring step
+  (`header.njk`, `header.11tydata.js`, the lib); nothing in a seeded file
+  changes.
 - **The domain.** `menu.<domain>` comes from `client.domain` by 88's rule:
   host, lowercased, `www.` dropped. It has to match the host of the
   restaurant's website URL in the 88 admin, which is what 88 looks the menu
   host up by.
+
+## The `/menus/` iframe page
+
+With the switch off, `/menus/` is one viewport tall and the frame fills
+everything under the header (`viewportPage`; `template-map.md` has the
+mechanics). 88's Premium layout pins its category bar to the frame's top
+edge, so the frame must start exactly where the header's paint ends: a pixel
+of header over it hides the bar, and a gap shows the page's ground. The
+frame takes its size from the header's real height, so a sticky bar, a
+border or a nav that wraps needs no number. Two things the page cannot read
+are declared in `styles.scss`: `--header-top`, how far a floating header
+sits below the top edge, and `--header-overhang`, how far a logo hangs below
+the bar.
+
+Measure it after any header change, from the template checkout (the probe
+is not copied into client repos), against a served build:
+
+```bash
+npm run build && (cd dist && python3 -m http.server 8090)   # in the client repo
+node <template>/scripts/test/menu-frame.mjs http://127.0.0.1:8090/menus/
+node <template>/scripts/test/menu-frame.mjs --premium http://127.0.0.1:8090/menus/
+```
+
+It needs Node 20+ and `playwright-core` (`PLAYWRIGHT_CORE=<path to the
+package>` if it is not installed, `CHROME_PATH=<chromium binary>` for a
+browser of your own) and skips with exit 0 without them. At 393, 768, 1024
+and 1440 wide (852 tall) it prints the header's painted bottom, the overhang
+past its box, the frame's top, height and bottom, the pixels of frame the
+header covers, page scroll and horizontal overflow, and exits 1 when the
+frame top is not the header's bottom (±0.5px), anything covers it, the page
+scrolls, or the frame stops short of the viewport's bottom. It hides 88's
+popup hosts before measuring and says how many. `--premium` points the frame
+at a Premium test restaurant, scrolls it 600px and checks the pinned bar is
+visible at the frame's top. A failing `overhang` column is the value
+`--header-overhang` wants.
+
+## A menu drawn in the site's own design
+
+A site with a `menu-cache.json` skips the iframe and draws the menu from 88's
+feed (`lib/site-menu.js`, `src/_includes/site/menu-board.njk`). `site-menu.md`
+has the contract, the commands and the staging demo override.
 
 ## Naming and describing schedules in the 88 admin
 
@@ -138,9 +213,11 @@ Order matters: the links the site publishes 404 until steps 1–3 are done.
    `dig +short menu.<domain> @1.1.1.1` matches `dig +short 88restaurants.com`.
    (In Claude's sandbox that dig prints nothing, control included; use
    `dscacheutil -q host -a name menu.<domain>` there.)
-2. **Server.** On the 88 server (`ssh deploy@88restaurants.com`):
-   `sudo ./setup-menu-domain.sh <domain>` — nginx block plus a Let's Encrypt
-   cert. It refuses to run until DNS resolves.
+2. **Certificate.** Nothing to run on the 88 server: Caddy there issues the
+   cert on the first request to `menu.<domain>`, once the restaurant is
+   enabled and its admin website URL (step 3) names this domain: set the URL
+   first if it doesn't. Warm it once DNS resolves:
+   `curl -sI -H 'Accept: text/html' https://menu.<domain>/`.
 3. **Admin.** On the restaurant, tick **Menu Subdomain Enabled**, and set its
    website URL to exactly `client.domain` — same scheme, same `www.` or not
    (`curl -sI https://www.<domain>/`: the host that answers 200, not 301, is the
@@ -219,4 +296,6 @@ curl -s https://menu.<domain>/<slug> | grep -o '<link rel="icon"[^>]*>'        #
 could not use the fragment (not deployed yet, cached miss, or a fetch error).
 Then open a menu page in a browser: the header in the site's fonts and
 colours, the hamburger opening the slide-over at phone width, and every link
-in it going back to the site.
+in it going back to the site. For a same-look port, also read the build's
+`[_88/header]` warnings (a dropped font host, a sheet it could not find) and
+check the header's dropdowns open on hover at desktop.

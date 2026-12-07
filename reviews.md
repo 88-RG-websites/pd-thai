@@ -10,7 +10,9 @@ The `google-reviews` skill runs this end to end (Part A). By hand:
 Uncomment `client.reviews` in `src/_data/client.js`. Its `google_maps_url` is
 the full maps.google.com address-bar URL, the one carrying a `!1s0x…:0x…`
 segment, not a short link. That switches on `components/reviews.njk`, rendered
-between visit and newsletter on `bg-secondary-50`.
+after the visit band and before the newsletter (the FAQ is the last section, after contact). The section
+shows 5-star reviews only and stays off below three of them: set `min_rating: 5` in the block, and
+`src/_data/reviews.js` and the component both drop anything lower.
 
 ## Where the data comes from
 

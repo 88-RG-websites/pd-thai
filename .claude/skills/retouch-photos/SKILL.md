@@ -36,6 +36,16 @@ on. A missing optional tool is never a failed build.
 scripts/retouch.sh check || { echo "photo retouch skipped"; }
 ```
 
+### In a client build this step is required
+
+`1-site-setup` triages every photo first (`client-media`, `triage.tsv`:
+`use` / `fix` / `reject`). A `fix` photo (low-res, soft, dark, cast, noisy)
+needs more than a grade: upscale or denoise it with `client-media`, or redo it
+with `restaurant-photos`, then grade it here. Nothing marked `fix` ships
+unrefined, and `BUILD.md`'s photo map records "refined" for each used photo
+(`4-site-review` fails one that is not). Say in the plan line when a photo came
+from that route.
+
 ## 1. Measure
 
 ```bash

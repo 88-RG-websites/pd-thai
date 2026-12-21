@@ -6,6 +6,12 @@ const menuSubdomain = true;
 const { menuLink } = require('../../lib/site').menuLinks({ domain, menuSubdomain });
 
 const client = {
+  // Holiday hours (Ezron, text 2026-12-14), printed by components/holiday_hours.njk.
+  // `time: ''` prints "Closed". Empty the list once the last date has passed.
+  holidayHours: [
+    { date: '2026-12-24', when: 'Thu, Dec 24', time: 'Open until 5pm' },
+    { date: '2026-12-31', when: 'Thu, Dec 31', time: 'Open until noon' },
+  ],
   // Basic Restaurant Information
   name: 'PD Thai Cuisine',
   restaurantName: 'PD Thai Cuisine',

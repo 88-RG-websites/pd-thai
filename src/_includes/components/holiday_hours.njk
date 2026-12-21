@@ -1,0 +1,12 @@
+{# Dated holiday hours under the regular ones. Rows come from
+   src/_data/holidays.js, which drops a date once it has passed (at build
+   time), so the block disappears on the first build after the last one.
+   `holidayClass` (set by the includer) carries the spacing and colour. #}
+{%- if holidays.length %}
+<div class="{{ holidayClass }}">
+  <p class="font-semibold">Holiday Hours</p>
+  {%- for h in holidays %}
+  <p>{{ h.when }}: {{ h.time or "Closed" }}</p>
+  {%- endfor %}
+</div>
+{%- endif %}

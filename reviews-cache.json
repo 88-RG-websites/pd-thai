@@ -4,9 +4,69 @@
     "name": "PD Thai Cuisine"
   },
   "feature_id": "0x8644ca7fed1f5917:0x6e6ab314897e3efd",
-  "updated_at": "2026-12-03T06:18:53.088Z",
-  "review_count": 607,
+  "updated_at": "2026-12-21T21:45:34.517Z",
+  "review_count": 611,
   "reviews": [
+    {
+      "id": "Ci9DQUlRQUNvZENodHljRjlvT2tRMmNIVTJTVkJCUXpCRWJISkVTV04wYVRWd1NHYxAB",
+      "source": "google",
+      "rating": 5,
+      "text": "",
+      "author": {
+        "name": "Amit Patki",
+        "profile_url": "https://www.google.com/maps/contrib/117048467000215904878/reviews?hl=en-US"
+      },
+      "published_at": "2026-12-16T00:29:04.505Z",
+      "edited_at": null,
+      "language": null,
+      "owner_response": null,
+      "images": null
+    },
+    {
+      "id": "Ci9DQUlRQUNvZENodHljRjlvT25seGRFUnFTM1Z2UjBrNFRXUklNMVZXTUhsWVdtYxAB",
+      "source": "google",
+      "rating": 1,
+      "text": "Bruh beef was dry like charcoal & I asked for double protein never again😭",
+      "author": {
+        "name": "Judah Tun",
+        "profile_url": "https://www.google.com/maps/contrib/110514255548419623541/reviews?hl=en-US"
+      },
+      "published_at": "2026-12-14T05:03:56.783Z",
+      "edited_at": null,
+      "language": "en",
+      "owner_response": null,
+      "images": null
+    },
+    {
+      "id": "Ci9DQUlRQUNvZENodHljRjlvT2xOQlFYbFFSVFJpZEhsaVgxcFJXbVIzTFhSZlUyYxAB",
+      "source": "google",
+      "rating": 5,
+      "text": "Went here Thanksgiving night with friends. EVERYONE’S meal was FANTASTIC!<br>The curry and the cashew plate were the absolute best! If you like spicy the spice levels were perfect! Mango sticky rice and Thai tea are my guilty pleasures. This is definitely a monthly gathering spot for us. Great for big groups!",
+      "author": {
+        "name": "riley schumacher",
+        "profile_url": "https://www.google.com/maps/contrib/100440785793369284279/reviews?hl=en-US"
+      },
+      "published_at": "2026-12-09T16:07:23.728Z",
+      "edited_at": null,
+      "language": "en",
+      "owner_response": null,
+      "images": null
+    },
+    {
+      "id": "Ci9DQUlRQUNvZENodHljRjlvT25VMU1HWlZjMlJxYVhkamFrNHRjbll3TWtob2FtYxAB",
+      "source": "google",
+      "rating": 5,
+      "text": "This is my favorite Thai food in Austin. I always get it to go, but I do feel like they have the best pad kee mow  and curry.  Everything is extremely flavorful and their proteins are always cooked perfectly. Highly recommend, especially since they are open late for all the students in the area.",
+      "author": {
+        "name": "Leila Atumah",
+        "profile_url": "https://www.google.com/maps/contrib/114646125893924404080/reviews?hl=en-US"
+      },
+      "published_at": "2026-12-03T23:12:48.458Z",
+      "edited_at": null,
+      "language": "en",
+      "owner_response": null,
+      "images": null
+    },
     {
       "id": "Ci9DQUlRQUNvZENodHljRjlvT2pObk4zTk1NV0ZDV0cxM1MxSnhWV1pIWTJRdFpGRRAB",
       "source": "google",

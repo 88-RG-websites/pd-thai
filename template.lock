@@ -30,5 +30,9 @@
     "src/_includes/components/faq.njk": "look",
     "src/_includes/components/mobile-menu.njk": "look",
     "src/_includes/components/reviews.njk": "look"
+  },
+  "resolved": {
+    "deploy.sh": "697f4cf0672c9e07a41ef548b732f3ad2f35859f",
+    "scripts/predeploy.sh": "697f4cf0672c9e07a41ef548b732f3ad2f35859f"
   }
 }

@@ -20,12 +20,21 @@ PREVIEW_DEST="rg@104.237.128.61:/var/www/preview.88restaurants.com/_site/${SITE_
 # below). The legacy redirect stubs are added from their data file.
 REQUIRED_PAGES="index.html 404.html menus/index.html gallery/index.html catering/index.html parties/index.html assets/css/styles.css"
 
+# The folder the build writes, checked and uploaded. Set here, so a BUILD_DIR left in
+# the shell can never have the gate check one folder while another is uploaded.
+BUILD_DIR="dist"
+# A file of known legacy site-check ERROR lines (see scripts/predeploy.sh). Empty: every ERROR counts.
+SITE_CHECK_BASELINE=""
+
 # ---------------------------------------------------------------------------
 # Usage:
 #   ./deploy.sh                    prompts for a target
 #   ./deploy.sh preview            non-interactive (what automation uses)
 #   ./deploy.sh production         needs a terminal and the typed domain
 #   ./deploy.sh production --confirm <domain> --note "<request>" [--dry-run]
+#   ./deploy.sh preview --skip-visual-check     opt out of the layout gate for this run
+#   ./deploy.sh preview --skip-scan             opt out of the scanner gate for this run
+#   ./deploy.sh preview --skip-parity           no comparison with the live site after the upload
 #   ./deploy.sh rollback [--confirm <domain> --note "<request>"]
 #
 # --note is required with --confirm: it records the owner's chat request in
@@ -45,6 +54,19 @@ REQUIRED_PAGES="index.html 404.html menus/index.html gallery/index.html catering
 #      commit records it on the server (~/deploy-state/preview/<slug>).
 # --dry-run runs every guard and the build, then a read-only `rsync -n`.
 #
+# The checks on the build live in scripts/predeploy.sh, which is the same file in
+# every site: site-check, the layout gate (visual-check.mjs: 375, 768 and 1280 px,
+# sideways scroll, broken assets, images that did not load, reveals that never
+# show), the scanner gate (scan-check.mjs, preview only) and, after a preview
+# upload, the comparison with the live site. The table at its top says which of
+# them refuse and which only report. Site settings stay in this file, never there.
+# --skip-visual-check, --skip-scan and --skip-parity opt out for one run, and the
+# ledger records it.
+#
+# After the rsync every local asset the live home page references must answer 200:
+# on production a failure leaves the deploy live, so it is recorded as deployed
+# with a WARNING (and exit 1), never "refused".
+#
 # Every production deploy (either door) first copies the live _site to
 # ~/site-backups/<domain>/prev on the server, and `./deploy.sh rollback` swaps
 # it back (a second rollback swaps again). Every run appends a line to the
@@ -56,11 +78,21 @@ MODE="${1:-}"
 CONFIRM=""
 CONFIRM_SET=""
 DRY_RUN=""
+SKIP_VISUAL=""
+SKIP_SCAN=""
+SKIP_PARITY=""
 NOTE=""
+# Never from the shell: SHIP is written to the server as the commit on preview or live,
+# and PATH_PREFIX would prefix every URL of a production build.
+SHIP=""
+unset PATH_PREFIX
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --confirm) CONFIRM="${2:-}"; CONFIRM_SET=1; shift; [[ $# -gt 0 ]] && shift ;;
     --dry-run) DRY_RUN=1; shift ;;
+    --skip-visual-check) SKIP_VISUAL=1; shift ;;
+    --skip-scan) SKIP_SCAN=1; shift ;;
+    --skip-parity) SKIP_PARITY=1; shift ;;
     --note) NOTE="${2:-}"; shift; [[ $# -gt 0 ]] && shift ;;
     *) echo "Unknown argument: $1"; MODE="usage"; break ;;
   esac
@@ -69,6 +101,7 @@ done
 PROD_HOST="${PROD_DEST%%:*}"
 PROD_ROOT="${PROD_DEST#*:}"
 PREVIEW_HOST="${PREVIEW_DEST%%:*}"
+PREVIEW_WEB_HOST="$(printf '%s' "$PREVIEW_DEST" | sed -n 's#.*/var/www/\([^/]*\)/_site/.*#\1#p')"
 SITE_CHECK="${SITE_CHECK:-$HOME/.claude/skills/site-check/check.js}"
 
 # --- Deploy ledger ----------------------------------------------------------
@@ -77,6 +110,8 @@ COMMIT="$(git rev-parse --short=12 HEAD 2>/dev/null || echo nogit)"
 [[ -z "$(git status --porcelain 2>/dev/null)" ]] || COMMIT="${COMMIT}-dirty"
 LEDGER_TARGET="-"
 LEDGER_MODE="${MODE:-prompt}"
+# Set where a run really finishes. Empty at exit means it was cut short: a killed bash 3.2
+# can report exit 0 here, and board and digest tools read "ok" as deployed.
 RESULT=""
 refuse() {
   echo "❌ $1"
@@ -91,13 +126,21 @@ write_ledger() {
     return 0
   fi
   if [[ -z "$RESULT" ]]; then
-    if [[ $rc -eq 0 ]]; then RESULT="ok"; else RESULT="failed (exit $rc)"; fi
+    if [[ $rc -eq 0 ]]; then RESULT="ended early: did not finish"; else RESULT="failed (exit $rc)"; fi
   fi
   [[ -f "$LEDGER" ]] || printf 'date\tsite\ttarget\tcommit\tmode\tresult\tnote\n' > "$LEDGER"
   printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$(date '+%Y-%m-%dT%H:%M:%S%z')" "$SITE_NAME" \
     "$LEDGER_TARGET" "$COMMIT" "$LEDGER_MODE" "$RESULT" "$(printf '%s' "$NOTE" | tr '\t\n' '  ')" >> "$LEDGER"
 }
-trap 'write_ledger $?' EXIT
+on_exit() {
+  local rc=$1 done_state="$RESULT"
+  write_ledger "$rc"
+  if [[ -z "$done_state" && $rc -eq 0 ]]; then
+    echo "❌ The deploy ended before it was finished."
+    exit 1
+  fi
+}
+trap 'on_exit $?' EXIT
 
 # --- Server-side records ----------------------------------------------------
 # What a build ships, as "<sha> <tree>". A dirty working tree adds "-dirty" to
@@ -171,6 +214,43 @@ rollback_live() {
 REMOTE
 }
 
+# After the rsync: every local asset the live home page references must answer
+# 200 (a --delete deploy that drops a file the page still links is the failure
+# this catches). Production is requested at the server's own IP with the site's
+# name (apex and www, since a site may redirect one to the other), so it works
+# before DNS points here; -k because a new domain may have no certificate yet.
+# $2 is "<ip> <domain>" for that, empty for a normal request. Prints the
+# failures and returns 1; returns 2 when the home page itself cannot be read.
+check_live_assets() {
+  local base="$1" via="${2:-}" html list bad=0 line n=0 curl_opts=(-s -m 20) final
+  if [[ -n "$via" ]]; then
+    curl_opts+=(-k --resolve "${via#* }:443:${via% *}" --resolve "www.${via#* }:443:${via% *}")
+  fi
+  html="$(curl "${curl_opts[@]}" -L -w '\n%{http_code} %{url_effective}' "$base")" || return 2
+  final="${html##*$'\n'}"
+  [[ "${final%% *}" == "200" ]] || { echo "❌ ${base} answered ${final}"; return 2; }
+  base="${final#* }"
+  list="$(printf '%s' "${html%$'\n'*}" | node -e '
+    const html = require("fs").readFileSync(0, "utf8"), base = new URL(process.argv[1]), out = new Set();
+    const add = v => { v = (v || "").trim(); if (!v || /^(data|mailto|tel|javascript|blob):|^#/.test(v)) return;
+      try { const u = new URL(v, base); if (u.host === base.host) { u.hash = ""; out.add(u.href); } } catch (e) {} };
+    for (const m of html.matchAll(/<(img|script|source|video|audio|track|link|input)\b[^>]*>/gi)) {
+      const tag = m[0];
+      if (/^<link\b/i.test(tag) && /rel=["\x27]?(canonical|alternate|preconnect|dns-prefetch|prev|next|author)/i.test(tag)) continue;
+      for (const a of tag.matchAll(/\s(?:src|href|poster|data-src|data-poster)=["\x27]?([^"\x27\s>]+)/gi)) add(a[1]);
+      for (const a of tag.matchAll(/\s(?:srcset|data-srcset)=["\x27]([^"\x27]+)/gi)) a[1].split(",").forEach(c => add(c.trim().split(/\s+/)[0]));
+    }
+    console.log([...out].join("\n"));' "$base")" || return 2
+  [[ -n "$list" ]] || { echo "❌ no assets found on ${base}: the page looks empty"; return 2; }
+  while IFS= read -r line; do
+    n=$((n + 1))
+    code="$(curl "${curl_opts[@]}" -o /dev/null -w '%{http_code}' "$line" || echo 000)"
+    [[ "$code" == "200" ]] || { echo "❌ ${code} ${line}"; bad=$((bad + 1)); }
+  done <<< "$list"
+  echo "Live asset check: ${n} requested, ${bad} not 200."
+  [[ $bad -eq 0 ]]
+}
+
 if [[ "$MODE" == "preview" ]]; then
   choice=2
 elif [[ "$MODE" == "production" ]]; then
@@ -178,7 +258,7 @@ elif [[ "$MODE" == "production" ]]; then
 elif [[ "$MODE" == "rollback" ]]; then
   choice=3
 elif [[ -n "$MODE" ]]; then
-  echo "Usage: ./deploy.sh [preview|production|rollback] [--confirm <domain> --note \"<request>\"] [--dry-run]"
+  echo "Usage: ./deploy.sh [preview|production|rollback] [--confirm <domain> --note \"<request>\"] [--dry-run] [--skip-visual-check] [--skip-scan] [--skip-parity]"
   RESULT="refused: usage"
   exit 1
 else
@@ -268,9 +348,11 @@ case "$choice" in
     rm -f "$OUT"
     [[ $rc -eq 0 ]] || refuse "rollback failed on the server (exit $rc; output above)"
     COMMIT="${RESTORED:0:12}"
+    RESULT="rolled back; WARNING: the server config step did not finish"
     echo "Updating the server config..."
     ssh "$PROD_HOST" "sudo ~/bin/site-nginx ${PROD_DOMAIN} --redirects ~/nginx/${PROD_DOMAIN}.redirects.conf"
     echo "Rollback of ${PROD_DOMAIN} complete (now live: ${RESTORED:-unknown})."
+    RESULT="ok"
     exit 0
     ;;
   *)
@@ -278,6 +360,17 @@ case "$choice" in
     exit 1
     ;;
 esac
+
+# The gate is one file, the same in every site. Without it nothing is uploaded.
+# (A rollback has already exited above: it must work whatever state the repo is in.)
+[[ -s scripts/predeploy.sh ]] || refuse "scripts/predeploy.sh is missing: restore it (git checkout -- scripts/predeploy.sh), or copy it from restaurant-template"
+# Parsed first: bash 3.2 ends the script with exit 0 on a syntax error in a sourced file,
+# and the ledger would record a deploy that never happened. By this same bash: another
+# version on PATH may accept what this one cannot read.
+"$BASH" -n scripts/predeploy.sh || refuse "scripts/predeploy.sh is damaged (error above): restore it, or copy it from restaurant-template"
+. scripts/predeploy.sh
+declare -F predeploy_gate >/dev/null && declare -F preview_parity >/dev/null \
+  || refuse "scripts/predeploy.sh is cut short: restore it, or copy it from restaurant-template"
 
 echo "Building site for ${ENV}..."
 if [[ "$ENV" == "preview" ]]; then
@@ -300,31 +393,15 @@ fi
 # behaviour.
 LEGACY=$(node -p "require('./src/_data/legacyRedirects.js').map(function(r){var f=r.from.replace(/^\//,'');return f===''||/\/$/.test(f)?f+'index.html':f}).join(' ')" 2>/dev/null || echo "")
 for f in $REQUIRED_PAGES $LEGACY; do
-  [[ -f "dist/$f" ]] || {
-    echo "❌ dist/$f missing — aborting deploy."
+  [[ -f "$BUILD_DIR/$f" ]] || {
+    echo "❌ $BUILD_DIR/$f missing — aborting deploy."
     exit 1
   }
 done
 
-# The --confirm door, guards 3 and 4, on the build that is about to ship.
-if [[ "$ENV" == "production" && -n "$CONFIRM_SET" ]]; then
-  [[ -z "$(git status --porcelain)" ]] \
-    || refuse "the build changed tracked files (see git status): commit them, deploy preview, then retry"
-  echo "Running site-check on this build..."
-  node "$SITE_CHECK" dist || refuse "site-check failed on this build (ERRORs above)"
-  SHIP="$(tree_state)"
-  ON_PREVIEW="$(read_preview_mark)" || refuse "could not read the preview record from ${PREVIEW_HOST}"
-  if [[ "${ON_PREVIEW%% *}" != "${SHIP%% *}" ]]; then
-    HINT=""
-    case "${ON_PREVIEW%% *}" in
-      *-dirty) HINT="; preview was deployed from uncommitted work: run ./deploy.sh preview on main, then retry" ;;
-      *) [[ -n "$ON_PREVIEW" && "${ON_PREVIEW#* }" == "${SHIP#* }" ]] \
-           && HINT="; same files, different commit: run ./deploy.sh preview on main, then retry" ;;
-    esac
-    refuse "commit ${SHIP:0:12} is not on preview (preview has: ${ON_PREVIEW:-no record})${HINT}"
-  fi
-  echo "✅ All four --confirm guards passed (preview has ${ON_PREVIEW:0:12})."
-fi
+# Every gate on the build about to ship (site-check, commit on preview, layout, scanner).
+# Refuses through refuse(), adds its notes to NOTE, and may set SHIP.
+predeploy_gate
 
 SHIP="${SHIP:-$(tree_state)}"
 RSYNC_DRY=""
@@ -355,7 +432,7 @@ echo "Deploying to ${ENV}..."
 # deploy user owns. macOS's stock openrsync takes both flags.
 # restaurant-template's scripts/test/deploy-rsync.sh reads this line's flags.
 # $RSYNC_DRY is -ni (no writes, itemized) for --dry-run, otherwise empty.
-rsync $RSYNC_DRY -rltzvO --delete --filter='P /_versions/**' dist/ "$TARGET"
+rsync $RSYNC_DRY -rltzvO --delete --filter='P /_versions/**' "$BUILD_DIR/" "$TARGET"
 
 if [[ -n "$DRY_RUN" ]]; then
   echo "Dry run: every guard passed and the list above is what would change. Nothing was written."
@@ -364,7 +441,17 @@ if [[ -n "$DRY_RUN" ]]; then
 fi
 
 if [[ "$ENV" == "preview" ]]; then
+  # Before the record is written: a preview with a missing asset must not count
+  # as "on preview" for production guard 4.
+  if ! check_live_assets "https://${PREVIEW_WEB_HOST}/${SITE_NAME}/" ""; then
+    echo "❌ The files are on preview, but the home page is broken (list above): the preview record was NOT written."
+    RESULT="uploaded; preview record NOT written: live home page assets not 200 or unreadable"
+    exit 1
+  fi
   ssh "$PREVIEW_HOST" "mkdir -p ~/deploy-state/preview && echo '${SHIP}' > ~/deploy-state/preview/${SITE_NAME}"
+  # Uploaded and recorded: stopping the comparison below does not undo that.
+  RESULT="ok"
+  preview_parity
 fi
 
 # Production only (preview shares one vhost): gzip, caching (?v= asset URLs a
@@ -372,10 +459,22 @@ fi
 # the site's 404 page, and a real 301 for each legacy redirect. site-nginx is in
 # the template's server/client/ folder; it reports "no change" when nothing differs.
 if [[ "$ENV" == "production" ]]; then
+  # The files are live from here on: a step that fails below must not read as "not deployed".
+  RESULT="deployed; WARNING: the server config or the deploy record did not finish"
   echo "Updating the server config..."
   PROD_HOST="${PROD_DEST%%:*}"
   REDIRECTS="$(mktemp)"
-  if [[ -f src/_data/legacyRedirects.js ]]; then
+  # The site's own exact-path stubs (legacyRedirects.js), then 88's old on-domain booking and
+  # ordering paths (lib/legacy-defaults.js). A failure here stops the deploy (set -e): an empty file
+  # would swap every redirect on the live site for none.
+  if [[ -f lib/legacy-defaults.js ]]; then
+    node -e '
+      const d = require("./lib/legacy-defaults.js");
+      const legacy = require("fs").existsSync("./src/_data/legacyRedirects.js") ? require("./src/_data/legacyRedirects.js") : [];
+      process.stdout.write(d.redirectsConf({ legacy, client: require("./src/_data/client.js"), pages: d.pagesOf(process.argv[1]) }));
+    ' "$BUILD_DIR" > "$REDIRECTS"
+  elif [[ -f src/_data/legacyRedirects.js ]]; then
+    # this deploy.sh copied alone, without lib/legacy-defaults.js: the site's own stubs only, as before
     node -e '
       for (const r of require("./src/_data/legacyRedirects.js")) {
         const from = r.from.replace(/\/$/, "");
@@ -390,6 +489,15 @@ if [[ "$ENV" == "production" ]]; then
   # Recorded last: the commit now live, and the deploy no longer in flight.
   ssh "$PROD_HOST" "mkdir -p ~/deploy-state/prod && echo '${SHIP}' > ~/deploy-state/prod/${PROD_DOMAIN} && rm -f ~/deploy-state/prod/${PROD_DOMAIN}.inflight"
   echo "Rollback: ./deploy.sh rollback swaps the previous live site back in."
+  # The deploy is live by now: say so in the ledger, never "refused".
+  RESULT="deployed; WARNING: the check of the live home page did not finish"
+  if ! check_live_assets "https://${PROD_DOMAIN}/" "${PROD_HOST#*@} ${PROD_DOMAIN}"; then
+    echo "❌ WARNING: ${PROD_DOMAIN} IS LIVE with this deploy, and its home page has assets that do not answer 200 (or could not be checked): list above."
+    echo "   Look at the site now. ./deploy.sh rollback --confirm ${PROD_DOMAIN} --note \"<reason>\" swaps the previous version back."
+    RESULT="deployed; WARNING: live home page assets not 200 or could not be checked"
+    exit 1
+  fi
+  RESULT="ok"
 fi
 
 echo "Deployment to ${ENV} complete!"
